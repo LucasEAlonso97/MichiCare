@@ -1,4 +1,4 @@
-export const authTheme = {
+export const colorsTheme = {
   bg: "#F8FAFC",
   text: "#2F3433",
   muted: "#6B7280",

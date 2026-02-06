@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, Button } from "react-native";
 import { router } from "expo-router";
-import { authTheme } from "../../src/themes/auth";
+import { colorsTheme } from "../../src/themes/colors";
 import { AppFooter } from "../../src/components/AppFooter";
 
 type UserRole = "user" | "shelter";
@@ -36,11 +36,7 @@ export default function Login() {
         <View style={styles.logoWrap}>
           <Text style={styles.logoEmoji}>🐱</Text>
         </View>
-
         <Text style={styles.title}>MichiCare</Text>
-        <Text style={styles.subtitle}>
-          Encuentra a tu compañero perfecto o ayuda a los michis a encontrar hogar
-        </Text>
       </View>
 
       {/* Card */}
@@ -79,7 +75,7 @@ export default function Login() {
             value={email}
             onChangeText={setEmail}
             placeholder={selectedRole === "user" ? "tu@email.com" : "refugio@email.com"}
-            placeholderTextColor={authTheme.placeholder}
+            placeholderTextColor={colorsTheme.placeholder}
             autoCapitalize="none"
             keyboardType="email-address"
             style={styles.input}
@@ -90,7 +86,7 @@ export default function Login() {
             value={password}
             onChangeText={setPassword}
             placeholder="********"
-            placeholderTextColor={authTheme.placeholder}
+            placeholderTextColor={colorsTheme.placeholder}
             secureTextEntry
             style={styles.input}
           />
@@ -101,6 +97,14 @@ export default function Login() {
             <Text style={styles.primaryBtnText}>{primaryLabel}</Text>
           </Pressable>
         </View>
+      </View>
+
+      <View>
+        <Pressable onPress={() => router.push("/auth/register")} style={styles.primaryBtn}>
+            <Text style={[styles.tabText, selectedRole === "user" && styles.tabTextActive]}>
+              Registrate
+            </Text>
+        </Pressable>
       </View>
 
       {/* Footer global */}
@@ -115,7 +119,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     paddingBottom: 16,
-    backgroundColor: authTheme.bg,
+    backgroundColor: colorsTheme.bg,
   },
 
   header: { alignItems: "center", paddingTop: 24, paddingBottom: 18, gap: 10 },
@@ -123,49 +127,49 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: authTheme.primaryLight,
+    backgroundColor: colorsTheme.primaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
   logoEmoji: { fontSize: 44 },
-  title: { fontSize: 28, fontWeight: "800", color: authTheme.text },
-  subtitle: { textAlign: "center", color: authTheme.muted, maxWidth: 320, lineHeight: 18 },
+  title: { fontSize: 28, fontWeight: "800", color: colorsTheme.text },
+  subtitle: { textAlign: "center", color: colorsTheme.muted, maxWidth: 320, lineHeight: 18 },
 
   card: {
-    backgroundColor: authTheme.card,
+    backgroundColor: colorsTheme.card,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: authTheme.border,
+    borderColor: colorsTheme.border,
   },
-  cardTitle: { fontSize: 18, fontWeight: "700", color: authTheme.text, textAlign: "center" },
-  cardDesc: { fontSize: 12, color: authTheme.muted, textAlign: "center", marginTop: 6, marginBottom: 14 },
+  cardTitle: { fontSize: 18, fontWeight: "700", color: colorsTheme.text, textAlign: "center" },
+  cardDesc: { fontSize: 12, color: colorsTheme.muted, textAlign: "center", marginTop: 6, marginBottom: 14 },
 
-  tabs: { flexDirection: "row", backgroundColor: authTheme.tabBg, borderRadius: 12, padding: 4, marginBottom: 14 },
+  tabs: { flexDirection: "row", backgroundColor: colorsTheme.tabBg, borderRadius: 12, padding: 4, marginBottom: 14 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center" },
-  tabActive: { backgroundColor: authTheme.primary },
-  tabText: { fontWeight: "700", color: authTheme.tabText },
-  tabTextActive: { color: authTheme.card },
+  tabActive: { backgroundColor: colorsTheme.primary },
+  tabText: { fontWeight: "700", color: colorsTheme.tabText },
+  tabTextActive: { color: colorsTheme.card },
 
-  label: { fontSize: 12, fontWeight: "700", color: authTheme.tabText },
+  label: { fontSize: 12, fontWeight: "700", color: colorsTheme.tabText },
   input: {
     borderWidth: 1,
-    borderColor: authTheme.border,
-    backgroundColor: authTheme.card,
+    borderColor: colorsTheme.border,
+    backgroundColor: colorsTheme.card,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: authTheme.inputText,
+    color: colorsTheme.inputText,
   },
 
-  error: { color: authTheme.error, fontSize: 12 },
+  error: { color: colorsTheme.error, fontSize: 12 },
 
   primaryBtn: {
     marginTop: 6,
-    backgroundColor: authTheme.primary,
+    backgroundColor: colorsTheme.primary,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",
   },
-  primaryBtnText: { color: authTheme.card, fontWeight: "800" },
+  primaryBtnText: { color: colorsTheme.card, fontWeight: "800" },
 });
