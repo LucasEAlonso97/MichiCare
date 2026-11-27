@@ -70,7 +70,7 @@ create index cats_shelter_idx  on public.cats (shelter_id);
 create index cats_priority_idx on public.cats (urgency, created_at) where status <> 'adoptado';
 
 create function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end;
 $$;
 
@@ -89,7 +89,8 @@ create table public.adoption_requests (
   unique (cat_id, user_id, type)
 );
 
-create index requests_cat_idx on public.adoption_requests (cat_id);
+create index requests_cat_idx  on public.adoption_requests (cat_id);
+create index requests_user_idx on public.adoption_requests (user_id);
 
 -- ───────────── Seguridad (RLS) ─────────────
 alter table public.profiles          enable row level security;
@@ -98,7 +99,7 @@ alter table public.adoption_requests enable row level security;
 
 create function public.is_shelter()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'shelter');
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'shelter');
 $$;
 
 -- profiles
@@ -106,33 +107,33 @@ create policy "perfiles visibles para usuarios logueados"
   on public.profiles for select to authenticated using (true);
 create policy "cada uno edita su perfil"
   on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- cats
 create policy "gatitos visibles para todos"
   on public.cats for select using (true);
 create policy "refugio crea sus gatitos"
   on public.cats for insert to authenticated
-  with check (shelter_id = auth.uid() and public.is_shelter());
+  with check (shelter_id = (select auth.uid()) and public.is_shelter());
 create policy "refugio edita sus gatitos"
   on public.cats for update to authenticated
-  using (shelter_id = auth.uid()) with check (shelter_id = auth.uid());
+  using (shelter_id = (select auth.uid())) with check (shelter_id = (select auth.uid()));
 create policy "refugio borra sus gatitos"
-  on public.cats for delete to authenticated using (shelter_id = auth.uid());
+  on public.cats for delete to authenticated using (shelter_id = (select auth.uid()));
 
 -- adoption_requests
 create policy "usuario ve sus solicitudes, refugio ve las de sus gatitos"
   on public.adoption_requests for select to authenticated
   using (
-    user_id = auth.uid()
-    or exists (select 1 from public.cats c where c.id = cat_id and c.shelter_id = auth.uid())
+    user_id = (select auth.uid())
+    or exists (select 1 from public.cats c where c.id = cat_id and c.shelter_id = (select auth.uid()))
   );
 create policy "usuario crea solicitudes"
   on public.adoption_requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'pendiente');
+  with check (user_id = (select auth.uid()) and status = 'pendiente');
 create policy "refugio responde solicitudes de sus gatitos"
   on public.adoption_requests for update to authenticated
-  using (exists (select 1 from public.cats c where c.id = cat_id and c.shelter_id = auth.uid()));
+  using (exists (select 1 from public.cats c where c.id = cat_id and c.shelter_id = (select auth.uid())));
 
 -- ───────────── Fotos (Storage) ─────────────
 -- Bucket público de lectura. Cada refugio sube en la carpeta {su user id}/...
@@ -141,7 +142,7 @@ insert into storage.buckets (id, name, public) values ('cat-photos', 'cat-photos
 
 create policy "fotos: refugio sube en su carpeta"
   on storage.objects for insert to authenticated
-  with check (bucket_id = 'cat-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (bucket_id = 'cat-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "fotos: refugio borra en su carpeta"
   on storage.objects for delete to authenticated
-  using (bucket_id = 'cat-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'cat-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
