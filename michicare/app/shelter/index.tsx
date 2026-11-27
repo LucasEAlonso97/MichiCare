@@ -2,15 +2,28 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCats } from "../../src/store/CatsContext";
 import { CatCard } from "../../src/components/CatCard";
+import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
+import { useAuth } from "../../src/lib/auth";
+import { listMyCats, listShelterRequests } from "../../src/lib/api";
+import { useLoad } from "../../src/lib/useLoad";
 
 const STATUSES = Object.keys(STATUS_LABEL) as CatStatus[];
 
 export default function ShelterPanel() {
-  const { cats } = useCats();
+  const { profile, signOut } = useAuth();
+  const shelterId = profile!.id;
+  const { data, error, loading, reload } = useLoad(
+    async () => {
+      const [cats, requests] = await Promise.all([listMyCats(shelterId), listShelterRequests(shelterId)]);
+      return { cats, pending: requests.filter((r) => r.status === "pendiente").length };
+    },
+    [shelterId]
+  );
+  const cats = useMemo(() => data?.cats ?? [], [data]);
+  const pending = data?.pending ?? 0;
   const [filter, setFilter] = useState<CatStatus | null>(null);
 
   const counts = useMemo(() => {
@@ -26,19 +39,40 @@ export default function ShelterPanel() {
     [cats, filter]
   );
 
+  if (loading) return <Loading text="Cargando tus gatitos..." />;
+  if (error && !data) return <ErrorView message={error} onRetry={reload} />;
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Panel del refugio</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title} numberOfLines={1}>
+            {profile!.displayName || "Panel del refugio"}
+          </Text>
           <Text style={styles.subtitle}>
             {cats.length} gatitos · {urgentCount} urgentes
           </Text>
         </View>
-        <Pressable onPress={() => router.replace("/auth/login")}>
+        <Pressable
+          onPress={async () => {
+            await signOut();
+            router.replace("/auth/login");
+          }}
+        >
           <Text style={styles.link}>Salir</Text>
         </Pressable>
       </View>
+
+      <Pressable style={styles.requestsBtn} onPress={() => router.push("/shelter/requests")}>
+        <Text style={styles.requestsText}>📨 Solicitudes</Text>
+        {pending > 0 ? (
+          <View style={styles.pendingBadge}>
+            <Text style={styles.pendingText}>{pending} nuevas</Text>
+          </View>
+        ) : (
+          <Text style={styles.subtitle}>Sin pendientes</Text>
+        )}
+      </Pressable>
 
       {/* Vista de estados */}
       <View style={styles.statusGrid}>
@@ -79,7 +113,15 @@ export default function ShelterPanel() {
         renderItem={({ item }) => (
           <CatCard cat={item} onPress={() => router.push(`/shelter/cat/${item.id}`)} />
         )}
-        ListEmptyComponent={<Text style={styles.empty}>No hay gatitos en este estado.</Text>}
+        onRefresh={reload}
+        refreshing={false}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {cats.length === 0
+              ? "Todavía no cargaste gatitos.\nTocá “Agregar gatito” para empezar."
+              : "No hay gatitos en este estado."}
+          </Text>
+        }
       />
 
       <Pressable style={styles.fab} onPress={() => router.push("/shelter/cat/new")}>
@@ -95,6 +137,20 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
   subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
+  requestsBtn: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colorsTheme.card,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  requestsText: { fontWeight: "800", color: colorsTheme.text },
+  pendingBadge: { backgroundColor: "#FEE2E2", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pendingText: { color: "#B91C1C", fontWeight: "800", fontSize: 12 },
   statusGrid: { flexDirection: "row", gap: 8, marginBottom: 14 },
   statusBox: {
     flex: 1,

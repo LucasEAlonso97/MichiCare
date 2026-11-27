@@ -2,32 +2,32 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StyleSheet, Text } from "react-native";
 import { CatForm } from "../../../../src/components/CatForm";
-import { useCats } from "../../../../src/store/CatsContext";
+import { ErrorView, Loading } from "../../../../src/components/Loading";
 import { colorsTheme } from "../../../../src/themes/colors";
+import { useAuth } from "../../../../src/lib/auth";
+import { getCat, updateCat } from "../../../../src/lib/api";
+import { useLoad } from "../../../../src/lib/useLoad";
 
 export default function EditCat() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getCat, updateCat } = useCats();
-  const cat = getCat(id);
+  const { profile } = useAuth();
+  const { data: cat, loading, error, reload } = useLoad(() => getCat(id), [id]);
 
-  if (!cat) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>Gatito no encontrado</Text>
-      </SafeAreaView>
-    );
-  }
+  if (loading) return <Loading />;
+  if (error) return <ErrorView message={error} onRetry={reload} />;
+  if (!cat) return <ErrorView message="Gatito no encontrado" />;
 
-  const { id: _id, createdAt: _c, ...initial } = cat;
+  const { id: _id, createdAt: _c, shelterId: _s, shelter: _sh, ...initial } = cat;
 
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Editar a {cat.name}</Text>
       <CatForm
+        key={cat.id}
         initial={initial}
         submitLabel="Guardar cambios"
-        onSubmit={(data) => {
-          updateCat(cat.id, data);
+        onSubmit={async (data) => {
+          await updateCat(profile!.id, cat.id, data);
           router.back();
         }}
         onCancel={() => router.back()}

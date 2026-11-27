@@ -34,7 +34,7 @@ const EMPTY: CatInput = {
 type Props = {
   initial?: CatInput;
   submitLabel: string;
-  onSubmit: (data: CatInput) => void;
+  onSubmit: (data: CatInput) => Promise<void> | void;
   onCancel: () => void;
 };
 
@@ -42,6 +42,7 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
   const [data, setData] = useState<CatInput>(initial ?? EMPTY);
   const [ageText, setAgeText] = useState(initial ? String(initial.ageMonths) : "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const set = <K extends keyof CatInput>(key: K, value: CatInput[K]) =>
     setData((d) => ({ ...d, [key]: value }));
@@ -55,12 +56,18 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
     if (!res.canceled) set("photos", [...data.photos, ...res.assets.map((a) => a.uri)].slice(0, 6));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!data.name.trim()) return setError("El nombre es obligatorio");
     const age = parseInt(ageText, 10);
     if (Number.isNaN(age) || age < 0) return setError("Ingresá la edad en meses (número)");
     setError("");
-    onSubmit({ ...data, name: data.name.trim(), ageMonths: age });
+    setBusy(true);
+    try {
+      await onSubmit({ ...data, name: data.name.trim(), ageMonths: age });
+    } catch (e) {
+      setError((e as Error).message || "No se pudo guardar. Probá de nuevo.");
+      setBusy(false);
+    }
   };
 
   return (
@@ -172,8 +179,14 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable style={styles.primaryBtn} onPress={handleSubmit}>
-        <Text style={styles.primaryBtnText}>{submitLabel}</Text>
+      <Pressable
+        style={[styles.primaryBtn, busy && { opacity: 0.6 }]}
+        onPress={handleSubmit}
+        disabled={busy}
+      >
+        <Text style={styles.primaryBtnText}>
+          {busy ? (data.photos.length ? "Subiendo fotos y guardando..." : "Guardando...") : submitLabel}
+        </Text>
       </Pressable>
       <Pressable style={styles.secondaryBtn} onPress={onCancel}>
         <Text style={styles.secondaryBtnText}>Cancelar</Text>

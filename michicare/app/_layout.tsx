@@ -1,10 +1,10 @@
 import { Stack } from "expo-router";
-import { CatsProvider } from "../src/store/CatsContext";
+import { AuthProvider } from "../src/lib/auth";
 
 export default function RootLayout() {
   return (
-    <CatsProvider>
+    <AuthProvider>
       <Stack screenOptions={{ headerShown: false }} />
-    </CatsProvider>
+    </AuthProvider>
   );
 }

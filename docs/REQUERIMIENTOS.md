@@ -15,37 +15,58 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 | **Refugio** | Carga y administra sus gatitos, gestiona solicitudes, sigue el estado de cada uno. |
 | **Adoptante / Tránsito** | Explora gatitos (ordenados por urgencia), ve sus fichas y envía solicitudes. |
 
+## Decisiones de diseño
+
+- **Urgencia**: la marca el refugio a mano → Urgente / Media / Baja.
+- **Orden del listado**: urgencia primero; a igual urgencia, el que lleva más tiempo publicado.
+- **Sin filtro por edad**: a propósito. Filtrar por edad fomenta que se lleven solo cachorros
+  y deja relegados a los adultos.
+- **Refugios publican directo** al registrarse (sin aprobación) — se revisa post-MVP.
+- **Sin confirmación de email** por ahora — se activa post-MVP.
+- **Datos de contacto privados**: el teléfono/Instagram del refugio solo lo ve un adoptante
+  cuando el refugio **acepta** su solicitud. El refugio ve los datos de quien le escribe.
+- **Al aceptar una solicitud**, el gatito pasa automáticamente a **En proceso**; las demás
+  solicitudes siguen pendientes.
+
 ## Funcionalidades
 
+### Cuentas
+- [x] Login (el rol sale de la cuenta, no hace falta elegirlo al entrar).
+- [x] Registro de **Refugio**: email, contraseña, nombre del refugio, ciudad/zona, teléfono/WhatsApp, Instagram.
+- [x] Registro de **Adoptante**: email, contraseña, nombre, ciudad/zona, teléfono/WhatsApp.
+- [x] Autenticación real (Supabase).
+
 ### Refugio — Panel
-- [x] Alta, edición y baja de gatitos, con **fotos**. *(local, sin backend)*
+- [x] Alta, edición y baja de gatitos, con **fotos**.
 - [x] Cada gatito tiene una **tarjeta** (foto + datos clave) y una **ficha** con sus características.
-- [x] Marcar la **urgencia** de cada gatito (adopción y/o tránsito).
-- [x] **Vista de estados**: ver de un vistazo en qué estado está cada gatito.
-- [ ] **Solicitudes de adopción/tránsito**: ver las recibidas y aceptarlas o rechazarlas.
+- [x] Marcar la **urgencia** de cada gatito.
+- [x] **Vista de estados**: contadores por estado, filtrables.
+- [x] Persistencia en Supabase (DB + Storage para fotos).
+- [x] **Solicitudes**: ver las recibidas (con datos del adoptante) y aceptarlas o rechazarlas.
 
 ### Adoptante / Tránsito
-- [ ] Listado de gatitos **ordenado por prioridad de urgencia** (no cronológico).
-- [ ] Ver la ficha completa de un gatito.
-- [ ] Enviar una solicitud de adopción o de tránsito.
+- [x] Listado de gatitos **ordenado por urgencia** (sin adoptados).
+- [x] Filtros: **adopción / tránsito**, **zona / ciudad**, **convivencia** (gatos, perros, niños).
+- [x] Ficha completa del gatito, con nombre y zona del refugio.
+- [x] **Solicitud (formulario corto)**: tipo (adopción/tránsito), vivienda (casa/depto),
+      si tiene otros animales, mensaje.
+- [x] "Mis solicitudes": estado de cada una y contacto del refugio cuando es aceptada.
 
-### Cuentas
-- [x] Login con selección de rol (Usuario / Refugio) — *UI sin backend*.
-- [ ] Registro (pantalla pendiente).
-- [ ] Autenticación real.
-
-## Ficha del gatito (propuesta inicial)
-- Nombre, fotos
-- Edad aproximada, sexo, tamaño
-- Salud: castrado/a, vacunas, desparasitado/a, condiciones especiales
-- Carácter / convivencia (con gatos, perros, niños)
+## Ficha del gatito
+- Nombre, fotos (hasta 6)
+- Edad aproximada, sexo
+- Salud: castrado/a, vacunas, desparasitado/a, notas
+- Convivencia: con gatos, perros, niños
 - Historia / descripción
 - Busca: adopción, tránsito o ambos
-- Urgencia
-- Estado
+- Urgencia y estado (Disponible → En proceso → En tránsito → Adoptado)
 
-## Por definir
-- ~~Niveles de urgencia~~ → los marca el refugio: Urgente / Media / Baja.
-- **Estados del gatito** (propuesta: Disponible → En proceso → En tránsito → Adoptado).
-- ~~Backend~~ → Supabase (pendiente crear proyecto).
-- Datos extra que se piden al registrar un refugio.
+## Infraestructura
+- App: Expo (React Native + TypeScript), Expo Router.
+- Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
+
+## Post-MVP
+- Borrar del Storage las fotos que se quitan de un gatito.
+- Aprobación/verificación de refugios.
+- Confirmación de email.
+- Notificaciones (nueva solicitud, solicitud aceptada).

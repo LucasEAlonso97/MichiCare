@@ -35,6 +35,12 @@ export function CatCard({ cat, onPress }: Props) {
           {cat.sex === "macho" ? "Macho" : "Hembra"} · {formatAge(cat.ageMonths)}
         </Text>
         <Text style={styles.meta}>Busca: {LOOKING_FOR_LABEL[cat.lookingFor]}</Text>
+        {cat.shelter ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            🏠 {cat.shelter.displayName}
+            {cat.shelter.city ? ` · ${cat.shelter.city}` : ""}
+          </Text>
+        ) : null}
         <StatusBadge status={cat.status} />
       </View>
     </Pressable>

@@ -1,0 +1,96 @@
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
+import { colorsTheme } from "../themes/colors";
+import { StatusBadge, UrgencyBadge } from "./Badges";
+
+/** Fotos + ficha completa del gatito. Se usa en la vista del refugio y del adoptante. */
+export function CatPhotos({ photos }: { photos: string[] }) {
+  const { width } = useWindowDimensions();
+  const w = Math.min(width, 600);
+  if (!photos.length) {
+    return (
+      <View style={[styles.photoEmpty, { height: 260 }]}>
+        <Text style={{ fontSize: 64 }}>🐱</Text>
+      </View>
+    );
+  }
+  return (
+    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={photos.length > 1}>
+      {photos.map((uri) => (
+        <Image key={uri} source={{ uri }} style={{ width: w, height: 300 }} resizeMode="cover" />
+      ))}
+    </ScrollView>
+  );
+}
+
+export function CatHeader({ cat, showStatus }: { cat: Cat; showStatus?: boolean }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={styles.row}>
+        <Text style={styles.name}>{cat.name}</Text>
+        <UrgencyBadge urgency={cat.urgency} />
+      </View>
+      <Text style={styles.meta}>
+        {cat.sex === "macho" ? "Macho" : "Hembra"} · {formatAge(cat.ageMonths)} · Busca{" "}
+        {LOOKING_FOR_LABEL[cat.lookingFor].toLowerCase()}
+      </Text>
+      {cat.shelter ? (
+        <Text style={styles.meta}>
+          🏠 {cat.shelter.displayName}
+          {cat.shelter.city ? ` · ${cat.shelter.city}` : ""}
+        </Text>
+      ) : null}
+      {showStatus ? <StatusBadge status={cat.status} /> : null}
+    </View>
+  );
+}
+
+export function CatDetails({ cat }: { cat: Cat }) {
+  const yesNo = (v: boolean) => (v ? "Sí" : "No");
+  return (
+    <View style={{ gap: 6 }}>
+      {cat.description ? (
+        <>
+          <Text style={styles.section}>Historia</Text>
+          <Text style={styles.text}>{cat.description}</Text>
+        </>
+      ) : null}
+
+      <Text style={styles.section}>Salud</Text>
+      <Field label="Castrado/a" value={yesNo(cat.neutered)} />
+      <Field label="Vacunado/a" value={yesNo(cat.vaccinated)} />
+      <Field label="Desparasitado/a" value={yesNo(cat.dewormed)} />
+      {cat.healthNotes ? <Text style={styles.text}>{cat.healthNotes}</Text> : null}
+
+      <Text style={styles.section}>Convivencia</Text>
+      <Field label="Con gatos" value={yesNo(cat.goodWithCats)} />
+      <Field label="Con perros" value={yesNo(cat.goodWithDogs)} />
+      <Field label="Con niños" value={yesNo(cat.goodWithKids)} />
+    </View>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.fieldValue}>{value}</Text>
+    </View>
+  );
+}
+
+export const catInfoStyles = StyleSheet.create({
+  section: { fontSize: 15, fontWeight: "800", color: colorsTheme.text, marginTop: 16 },
+});
+
+const styles = StyleSheet.create({
+  photoEmpty: { width: "100%", backgroundColor: colorsTheme.primaryLight, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  name: { flex: 1, fontSize: 26, fontWeight: "800", color: colorsTheme.text },
+  meta: { color: colorsTheme.muted },
+  section: catInfoStyles.section,
+  text: { color: colorsTheme.text, lineHeight: 20 },
+  field: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: 1, borderColor: colorsTheme.border },
+  fieldLabel: { color: colorsTheme.muted },
+  fieldValue: { color: colorsTheme.text, fontWeight: "600" },
+});
