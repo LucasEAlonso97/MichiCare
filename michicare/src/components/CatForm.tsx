@@ -1,0 +1,268 @@
+import { useState } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { colorsTheme } from "../themes/colors";
+import {
+  CatInput,
+  CatStatus,
+  LOOKING_FOR_LABEL,
+  LookingFor,
+  Sex,
+  STATUS_LABEL,
+  Urgency,
+  URGENCY_LABEL,
+} from "../types/cat";
+
+const EMPTY: CatInput = {
+  name: "",
+  photos: [],
+  ageMonths: 0,
+  sex: "hembra",
+  urgency: "media",
+  status: "disponible",
+  lookingFor: "adopcion",
+  neutered: false,
+  vaccinated: false,
+  dewormed: false,
+  healthNotes: "",
+  goodWithCats: false,
+  goodWithDogs: false,
+  goodWithKids: false,
+  description: "",
+};
+
+type Props = {
+  initial?: CatInput;
+  submitLabel: string;
+  onSubmit: (data: CatInput) => void;
+  onCancel: () => void;
+};
+
+export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
+  const [data, setData] = useState<CatInput>(initial ?? EMPTY);
+  const [ageText, setAgeText] = useState(initial ? String(initial.ageMonths) : "");
+  const [error, setError] = useState("");
+
+  const set = <K extends keyof CatInput>(key: K, value: CatInput[K]) =>
+    setData((d) => ({ ...d, [key]: value }));
+
+  const pickPhotos = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      quality: 0.7,
+    });
+    if (!res.canceled) set("photos", [...data.photos, ...res.assets.map((a) => a.uri)].slice(0, 6));
+  };
+
+  const handleSubmit = () => {
+    if (!data.name.trim()) return setError("El nombre es obligatorio");
+    const age = parseInt(ageText, 10);
+    if (Number.isNaN(age) || age < 0) return setError("Ingresá la edad en meses (número)");
+    setError("");
+    onSubmit({ ...data, name: data.name.trim(), ageMonths: age });
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      {/* Fotos */}
+      <Text style={styles.section}>Fotos</Text>
+      <ScrollView horizontal contentContainerStyle={{ gap: 8 }} showsHorizontalScrollIndicator={false}>
+        {data.photos.map((uri) => (
+          <View key={uri}>
+            <Image source={{ uri }} style={styles.thumb} />
+            <Pressable
+              style={styles.removePhoto}
+              onPress={() => set("photos", data.photos.filter((p) => p !== uri))}
+            >
+              <Text style={{ color: "#fff", fontWeight: "800" }}>×</Text>
+            </Pressable>
+          </View>
+        ))}
+        {data.photos.length < 6 && (
+          <Pressable style={[styles.thumb, styles.addPhoto]} onPress={pickPhotos}>
+            <Text style={{ fontSize: 26, color: colorsTheme.primary }}>+</Text>
+            <Text style={{ fontSize: 11, color: colorsTheme.primary }}>Agregar</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+
+      {/* Datos básicos */}
+      <Text style={styles.section}>Datos</Text>
+      <Text style={styles.label}>Nombre *</Text>
+      <TextInput
+        style={styles.input}
+        value={data.name}
+        onChangeText={(v) => set("name", v)}
+        placeholder="Ej: Pimienta"
+        placeholderTextColor={colorsTheme.placeholder}
+      />
+      <Text style={styles.label}>Edad aproximada (meses) *</Text>
+      <TextInput
+        style={styles.input}
+        value={ageText}
+        onChangeText={setAgeText}
+        keyboardType="number-pad"
+        placeholder="Ej: 6"
+        placeholderTextColor={colorsTheme.placeholder}
+      />
+      <Text style={styles.label}>Sexo</Text>
+      <Segmented<Sex>
+        value={data.sex}
+        options={[
+          ["hembra", "Hembra"],
+          ["macho", "Macho"],
+        ]}
+        onChange={(v) => set("sex", v)}
+      />
+
+      {/* Publicación */}
+      <Text style={styles.section}>Publicación</Text>
+      <Text style={styles.label}>Urgencia</Text>
+      <Segmented<Urgency>
+        value={data.urgency}
+        options={(Object.keys(URGENCY_LABEL) as Urgency[]).map((u) => [u, URGENCY_LABEL[u]])}
+        onChange={(v) => set("urgency", v)}
+      />
+      <Text style={styles.label}>Busca</Text>
+      <Segmented<LookingFor>
+        value={data.lookingFor}
+        options={(Object.keys(LOOKING_FOR_LABEL) as LookingFor[]).map((l) => [
+          l,
+          l === "ambos" ? "Ambos" : LOOKING_FOR_LABEL[l],
+        ])}
+        onChange={(v) => set("lookingFor", v)}
+      />
+      <Text style={styles.label}>Estado</Text>
+      <Segmented<CatStatus>
+        value={data.status}
+        options={(Object.keys(STATUS_LABEL) as CatStatus[]).map((s) => [s, STATUS_LABEL[s]])}
+        onChange={(v) => set("status", v)}
+      />
+
+      {/* Salud */}
+      <Text style={styles.section}>Salud</Text>
+      <Toggle label="Castrado/a" value={data.neutered} onChange={(v) => set("neutered", v)} />
+      <Toggle label="Vacunado/a" value={data.vaccinated} onChange={(v) => set("vaccinated", v)} />
+      <Toggle label="Desparasitado/a" value={data.dewormed} onChange={(v) => set("dewormed", v)} />
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        value={data.healthNotes}
+        onChangeText={(v) => set("healthNotes", v)}
+        placeholder="Condiciones especiales, tratamientos..."
+        placeholderTextColor={colorsTheme.placeholder}
+        multiline
+      />
+
+      {/* Convivencia */}
+      <Text style={styles.section}>Convivencia</Text>
+      <Toggle label="Se lleva bien con gatos" value={data.goodWithCats} onChange={(v) => set("goodWithCats", v)} />
+      <Toggle label="Se lleva bien con perros" value={data.goodWithDogs} onChange={(v) => set("goodWithDogs", v)} />
+      <Toggle label="Se lleva bien con niños" value={data.goodWithKids} onChange={(v) => set("goodWithKids", v)} />
+
+      <Text style={styles.section}>Historia</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        value={data.description}
+        onChangeText={(v) => set("description", v)}
+        placeholder="Contá su historia y su carácter"
+        placeholderTextColor={colorsTheme.placeholder}
+        multiline
+      />
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Pressable style={styles.primaryBtn} onPress={handleSubmit}>
+        <Text style={styles.primaryBtnText}>{submitLabel}</Text>
+      </Pressable>
+      <Pressable style={styles.secondaryBtn} onPress={onCancel}>
+        <Text style={styles.secondaryBtnText}>Cancelar</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.segmented}>
+      {options.map(([key, label]) => (
+        <Pressable
+          key={key}
+          onPress={() => onChange(key)}
+          style={[styles.segment, value === key && styles.segmentActive]}
+        >
+          <Text style={[styles.segmentText, value === key && styles.segmentTextActive]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colorsTheme.primary, false: colorsTheme.border }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 40, gap: 8 },
+  section: { fontSize: 15, fontWeight: "800", color: colorsTheme.text, marginTop: 14 },
+  label: { fontSize: 12, fontWeight: "700", color: colorsTheme.tabText, marginTop: 4 },
+  input: {
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    backgroundColor: colorsTheme.card,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: colorsTheme.inputText,
+  },
+  multiline: { minHeight: 80, textAlignVertical: "top" },
+  thumb: { width: 90, height: 90, borderRadius: 12 },
+  addPhoto: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colorsTheme.primary,
+    backgroundColor: colorsTheme.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePhoto: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmented: { flexDirection: "row", flexWrap: "wrap", backgroundColor: colorsTheme.tabBg, borderRadius: 12, padding: 4, gap: 4 },
+  segment: { flexGrow: 1, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, alignItems: "center" },
+  segmentActive: { backgroundColor: colorsTheme.primary },
+  segmentText: { fontSize: 12, fontWeight: "700", color: colorsTheme.tabText },
+  segmentTextActive: { color: "#fff" },
+  toggleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 2 },
+  toggleLabel: { color: colorsTheme.text },
+  error: { color: colorsTheme.error, fontSize: 13, marginTop: 6 },
+  primaryBtn: { marginTop: 16, backgroundColor: colorsTheme.primary, paddingVertical: 14, borderRadius: 12, alignItems: "center" },
+  primaryBtnText: { color: "#fff", fontWeight: "800" },
+  secondaryBtn: { paddingVertical: 12, alignItems: "center" },
+  secondaryBtnText: { color: colorsTheme.primary, fontWeight: "700" },
+});

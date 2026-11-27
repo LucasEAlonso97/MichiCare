@@ -18,10 +18,10 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 ## Funcionalidades
 
 ### Refugio — Panel
-- [ ] Alta, edición y baja de gatitos, con **fotos**.
-- [ ] Cada gatito tiene una **tarjeta** (foto + datos clave) y una **ficha** con sus características.
-- [ ] Marcar la **urgencia** de cada gatito (adopción y/o tránsito).
-- [ ] **Vista de estados**: ver de un vistazo en qué estado está cada gatito.
+- [x] Alta, edición y baja de gatitos, con **fotos**. *(local, sin backend)*
+- [x] Cada gatito tiene una **tarjeta** (foto + datos clave) y una **ficha** con sus características.
+- [x] Marcar la **urgencia** de cada gatito (adopción y/o tránsito).
+- [x] **Vista de estados**: ver de un vistazo en qué estado está cada gatito.
 - [ ] **Solicitudes de adopción/tránsito**: ver las recibidas y aceptarlas o rechazarlas.
 
 ### Adoptante / Tránsito
@@ -45,7 +45,7 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - Estado
 
 ## Por definir
-- **Niveles de urgencia** y qué los determina (¿lo marca el refugio a mano? ¿influye el tiempo publicado, la salud, la edad?).
+- ~~Niveles de urgencia~~ → los marca el refugio: Urgente / Media / Baja.
 - **Estados del gatito** (propuesta: Disponible → En proceso → En tránsito → Adoptado).
-- **Backend** para auth, base de datos y fotos (propuesta: Supabase).
+- ~~Backend~~ → Supabase (pendiente crear proyecto).
 - Datos extra que se piden al registrar un refugio.
