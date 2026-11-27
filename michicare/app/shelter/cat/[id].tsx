@@ -1,30 +1,35 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCats } from "../../../src/store/CatsContext";
-import { UrgencyBadge } from "../../../src/components/Badges";
+import { CatDetails, CatHeader, CatPhotos, catInfoStyles } from "../../../src/components/CatInfo";
+import { ErrorView, Loading } from "../../../src/components/Loading";
 import { colorsTheme, statusColors } from "../../../src/themes/colors";
-import { CatStatus, formatAge, LOOKING_FOR_LABEL, STATUS_LABEL } from "../../../src/types/cat";
+import { CatStatus, STATUS_LABEL } from "../../../src/types/cat";
+import { deleteCat, getCat, setCatStatus } from "../../../src/lib/api";
+import { useLoad } from "../../../src/lib/useLoad";
 
-export default function CatDetail() {
+export default function ShelterCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getCat, updateCat, removeCat } = useCats();
+  const { data: cat, loading, error, reload, setData } = useLoad(() => getCat(id), [id]);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const cat = getCat(id);
+  const [actionError, setActionError] = useState("");
 
-  if (!cat) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.name}>Gatito no encontrado</Text>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.link}>Volver</Text>
-        </Pressable>
-      </SafeAreaView>
-    );
-  }
+  if (loading) return <Loading />;
+  if (error) return <ErrorView message={error} onRetry={reload} />;
+  if (!cat) return <ErrorView message="Gatito no encontrado" />;
 
-  const yesNo = (v: boolean) => (v ? "Sí" : "No");
+  const changeStatus = async (s: CatStatus) => {
+    const prev = cat.status;
+    setData({ ...cat, status: s }); // optimista
+    try {
+      await setCatStatus(cat.id, s);
+      setActionError("");
+    } catch (e) {
+      setData({ ...cat, status: prev });
+      setActionError((e as Error).message);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -38,37 +43,19 @@ export default function CatDetail() {
           </Pressable>
         </View>
 
-        {cat.photos.length ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {cat.photos.map((uri) => (
-              <Image key={uri} source={{ uri }} style={styles.photo} />
-            ))}
-          </ScrollView>
-        ) : (
-          <View style={[styles.photo, styles.photoEmpty]}>
-            <Text style={{ fontSize: 64 }}>🐱</Text>
-          </View>
-        )}
+        <CatPhotos photos={cat.photos} />
 
         <View style={styles.content}>
-          <View style={styles.row}>
-            <Text style={styles.name}>{cat.name}</Text>
-            <UrgencyBadge urgency={cat.urgency} />
-          </View>
-          <Text style={styles.meta}>
-            {cat.sex === "macho" ? "Macho" : "Hembra"} · {formatAge(cat.ageMonths)} · Busca{" "}
-            {LOOKING_FOR_LABEL[cat.lookingFor].toLowerCase()}
-          </Text>
+          <CatHeader cat={{ ...cat, shelter: undefined }} />
 
-          {/* Cambio rápido de estado */}
-          <Text style={styles.section}>Estado</Text>
+          <Text style={catInfoStyles.section}>Estado</Text>
           <View style={styles.statusRow}>
             {(Object.keys(STATUS_LABEL) as CatStatus[]).map((s) => {
               const active = cat.status === s;
               return (
                 <Pressable
                   key={s}
-                  onPress={() => updateCat(cat.id, { status: s })}
+                  onPress={() => !active && changeStatus(s)}
                   style={[
                     styles.statusChip,
                     { borderColor: statusColors[s].fg },
@@ -83,34 +70,23 @@ export default function CatDetail() {
               );
             })}
           </View>
+          {actionError ? <Text style={styles.danger}>{actionError}</Text> : null}
 
-          {cat.description ? (
-            <>
-              <Text style={styles.section}>Historia</Text>
-              <Text style={styles.text}>{cat.description}</Text>
-            </>
-          ) : null}
-
-          <Text style={styles.section}>Salud</Text>
-          <Field label="Castrado/a" value={yesNo(cat.neutered)} />
-          <Field label="Vacunado/a" value={yesNo(cat.vaccinated)} />
-          <Field label="Desparasitado/a" value={yesNo(cat.dewormed)} />
-          {cat.healthNotes ? <Text style={styles.text}>{cat.healthNotes}</Text> : null}
-
-          <Text style={styles.section}>Convivencia</Text>
-          <Field label="Con gatos" value={yesNo(cat.goodWithCats)} />
-          <Field label="Con perros" value={yesNo(cat.goodWithDogs)} />
-          <Field label="Con niños" value={yesNo(cat.goodWithKids)} />
+          <CatDetails cat={cat} />
 
           <View style={{ marginTop: 28 }}>
             {confirmDelete ? (
               <View style={styles.confirmBox}>
-                <Text style={styles.text}>¿Eliminar a {cat.name}? No se puede deshacer.</Text>
+                <Text>¿Eliminar a {cat.name}? También se borran sus solicitudes. No se puede deshacer.</Text>
                 <View style={{ flexDirection: "row", gap: 16, marginTop: 8 }}>
                   <Pressable
-                    onPress={() => {
-                      removeCat(cat.id);
-                      router.back();
+                    onPress={async () => {
+                      try {
+                        await deleteCat(cat.id);
+                        router.back();
+                      } catch (e) {
+                        setActionError((e as Error).message);
+                      }
                     }}
                   >
                     <Text style={styles.danger}>Sí, eliminar</Text>
@@ -132,33 +108,14 @@ export default function CatDetail() {
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <Text style={styles.fieldValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   topBar: { flexDirection: "row", justifyContent: "space-between", padding: 16 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, fontWeight: "700" },
-  photo: { width: 400, maxWidth: "100%", height: 280 },
-  photoEmpty: { width: "100%", backgroundColor: colorsTheme.primaryLight, alignItems: "center", justifyContent: "center" },
   content: { padding: 16, gap: 6 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  name: { fontSize: 26, fontWeight: "800", color: colorsTheme.text },
-  meta: { color: colorsTheme.muted },
-  section: { fontSize: 15, fontWeight: "800", color: colorsTheme.text, marginTop: 16 },
-  text: { color: colorsTheme.text, lineHeight: 20 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statusChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   statusChipText: { fontSize: 12, fontWeight: "700" },
-  field: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: 1, borderColor: colorsTheme.border },
-  fieldLabel: { color: colorsTheme.muted },
-  fieldValue: { color: colorsTheme.text, fontWeight: "600" },
   confirmBox: { backgroundColor: "#FEF2F2", borderRadius: 12, padding: 12 },
 });

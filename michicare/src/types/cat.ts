@@ -3,10 +3,14 @@ export type CatStatus = "disponible" | "en_proceso" | "en_transito" | "adoptado"
 export type LookingFor = "adopcion" | "transito" | "ambos";
 export type Sex = "macho" | "hembra";
 
+export type ShelterInfo = { id: string; displayName: string; city: string | null };
+
 export type Cat = {
   id: string;
+  shelterId: string;
+  shelter?: ShelterInfo;
   name: string;
-  photos: string[]; // URIs locales por ahora; luego URLs de Supabase Storage
+  photos: string[]; // URLs públicas de Supabase Storage (o URIs locales antes de subir)
   ageMonths: number;
   sex: Sex;
   urgency: Urgency;
@@ -23,7 +27,47 @@ export type Cat = {
   createdAt: number;
 };
 
-export type CatInput = Omit<Cat, "id" | "createdAt">;
+export type CatInput = Omit<Cat, "id" | "createdAt" | "shelterId" | "shelter">;
+
+export type UserRole = "user" | "shelter";
+
+export type Profile = {
+  id: string;
+  role: UserRole;
+  displayName: string;
+  city: string | null;
+};
+
+export type Contact = { phone: string; instagram: string };
+
+export type RequestType = "adopcion" | "transito";
+export type RequestStatus = "pendiente" | "aceptada" | "rechazada";
+export type Housing = "casa" | "departamento";
+
+export type AdoptionRequest = {
+  id: string;
+  catId: string;
+  userId: string;
+  type: RequestType;
+  status: RequestStatus;
+  housing: Housing;
+  hasOtherPets: boolean;
+  message: string;
+  createdAt: number;
+  cat?: { id: string; name: string; photos: string[]; shelterId: string; shelterName?: string };
+  applicant?: { displayName: string; city: string | null };
+};
+
+export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
+  pendiente: "Pendiente",
+  aceptada: "Aceptada",
+  rechazada: "Rechazada",
+};
+
+export const REQUEST_TYPE_LABEL: Record<RequestType, string> = {
+  adopcion: "Adopción",
+  transito: "Tránsito",
+};
 
 export const URGENCY_LABEL: Record<Urgency, string> = {
   alta: "Urgente",

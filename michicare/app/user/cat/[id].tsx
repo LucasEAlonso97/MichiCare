@@ -1,0 +1,98 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { CatDetails, CatHeader, CatPhotos } from "../../../src/components/CatInfo";
+import { ErrorView, Loading } from "../../../src/components/Loading";
+import { RequestStatusBadge } from "../../../src/components/Badges";
+import { colorsTheme } from "../../../src/themes/colors";
+import { REQUEST_TYPE_LABEL, RequestType } from "../../../src/types/cat";
+import { useAuth } from "../../../src/lib/auth";
+import { getCat, listMyRequests } from "../../../src/lib/api";
+import { useLoad } from "../../../src/lib/useLoad";
+
+export default function UserCatDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useAuth();
+  const { data, loading, error, reload } = useLoad(async () => {
+    const [cat, mine] = await Promise.all([getCat(id), listMyRequests(profile!.id)]);
+    return { cat, myRequests: mine.filter((r) => r.catId === id) };
+  }, [id, profile?.id]);
+
+  if (loading) return <Loading />;
+  if (error) return <ErrorView message={error} onRetry={reload} />;
+  const cat = data?.cat;
+  if (!cat || cat.status === "adoptado") return <ErrorView message="Este gatito ya no está disponible" />;
+
+  const types: RequestType[] =
+    cat.lookingFor === "ambos" ? ["adopcion", "transito"] : [cat.lookingFor as RequestType];
+  const sentTypes = new Set(data!.myRequests.map((r) => r.type));
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={styles.topBar}>
+          <Pressable onPress={() => router.back()}>
+            <Text style={styles.link}>‹ Volver</Text>
+          </Pressable>
+        </View>
+
+        <CatPhotos photos={cat.photos} />
+
+        <View style={styles.content}>
+          <CatHeader cat={cat} />
+          {cat.status === "en_proceso" && (
+            <Text style={styles.note}>Este gatito ya tiene una solicitud en proceso, pero podés postularte igual.</Text>
+          )}
+
+          <CatDetails cat={cat} />
+
+          <View style={styles.ctaBox}>
+            {data!.myRequests.map((r) => (
+              <View key={r.id} style={styles.sentRow}>
+                <Text style={styles.sentText}>Tu solicitud de {REQUEST_TYPE_LABEL[r.type].toLowerCase()}</Text>
+                <RequestStatusBadge status={r.status} />
+              </View>
+            ))}
+            {types
+              .filter((t) => !sentTypes.has(t))
+              .map((t) => (
+                <Pressable
+                  key={t}
+                  style={[styles.cta, t === "transito" && styles.ctaSecondary]}
+                  onPress={() => router.push(`/user/request/${cat.id}?type=${t}`)}
+                >
+                  <Text style={[styles.ctaText, t === "transito" && styles.ctaTextSecondary]}>
+                    {t === "adopcion" ? `Quiero adoptar a ${cat.name}` : `Quiero darle tránsito a ${cat.name}`}
+                  </Text>
+                </Pressable>
+              ))}
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colorsTheme.bg },
+  topBar: { padding: 16 },
+  link: { color: colorsTheme.primary, fontWeight: "700" },
+  content: { padding: 16, gap: 6 },
+  note: { backgroundColor: "#EDE9FE", color: "#5B21B6", padding: 10, borderRadius: 10, fontSize: 12 },
+  ctaBox: { marginTop: 24, gap: 10 },
+  sentRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colorsTheme.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    padding: 12,
+  },
+  sentText: { color: colorsTheme.text, fontWeight: "600" },
+  cta: { backgroundColor: colorsTheme.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  ctaSecondary: { backgroundColor: colorsTheme.card, borderWidth: 2, borderColor: colorsTheme.primary },
+  ctaText: { color: "#fff", fontWeight: "800" },
+  ctaTextSecondary: { color: colorsTheme.primary },
+});

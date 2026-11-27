@@ -1,0 +1,124 @@
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import { Profile, UserRole } from "../types/cat";
+
+export type SignUpData = {
+  email: string;
+  password: string;
+  role: UserRole;
+  displayName: string;
+  city: string;
+  phone: string;
+  instagram?: string;
+};
+
+type AuthContextValue = {
+  session: Session | null;
+  profile: Profile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<Profile>;
+  /** Devuelve "confirm_email" si Supabase pide confirmar el correo antes de entrar. */
+  signUp: (data: SignUpData) => Promise<Profile | "confirm_email">;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function fetchProfile(userId: string): Promise<Profile> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, role, display_name, city")
+    .eq("id", userId)
+    .single();
+  if (error) throw error;
+  return { id: data.id, role: data.role, displayName: data.display_name, city: data.city };
+}
+
+export function translateAuthError(message: string): string {
+  if (/invalid login credentials/i.test(message)) return "Email o contraseña incorrectos";
+  if (/already registered/i.test(message)) return "Ya existe una cuenta con ese email";
+  if (/password should be at least/i.test(message)) return "La contraseña debe tener al menos 6 caracteres";
+  if (/email not confirmed/i.test(message)) return "Tenés que confirmar tu email antes de entrar";
+  if (/invalid.*email|unable to validate email/i.test(message)) return "El email no es válido";
+  return message;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadSession = useCallback(async (s: Session | null) => {
+    setSession(s);
+    if (!s) {
+      setProfile(null);
+      return null;
+    }
+    const p = await fetchProfile(s.user.id);
+    setProfile(p);
+    return p;
+  }, []);
+
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => loadSession(data.session))
+      .catch(() => setProfile(null))
+      .finally(() => setLoading(false));
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "SIGNED_OUT") {
+        setSession(null);
+        setProfile(null);
+      } else if (event === "TOKEN_REFRESHED") {
+        setSession(s);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadSession]);
+
+  const value: AuthContextValue = {
+    session,
+    profile,
+    loading,
+    signIn: async (email, password) => {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw new Error(translateAuthError(error.message));
+      return (await loadSession(data.session))!;
+    },
+    signUp: async (d) => {
+      const { data, error } = await supabase.auth.signUp({
+        email: d.email.trim(),
+        password: d.password,
+        options: {
+          data: {
+            role: d.role,
+            display_name: d.displayName.trim(),
+            city: d.city.trim(),
+            phone: d.phone.trim(),
+            instagram: (d.instagram ?? "").trim(),
+          },
+        },
+      });
+      if (error) throw new Error(translateAuthError(error.message));
+      if (!data.session) return "confirm_email";
+      return (await loadSession(data.session))!;
+    },
+    signOut: async () => {
+      await supabase.auth.signOut();
+    },
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
+  return ctx;
+}
+
+export function homeFor(role: UserRole) {
+  return role === "shelter" ? "/shelter" : "/user";
+}
