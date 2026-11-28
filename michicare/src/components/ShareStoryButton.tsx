@@ -20,8 +20,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 10,
-    transform: [{ rotate: "-0.6deg" }],
   },
-  compact: { paddingVertical: 10, transform: [] },
+  compact: { paddingVertical: 10 },
   text: { color: colorsTheme.text, fontWeight: "800", fontSize: 15 },
 });

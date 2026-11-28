@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { colorsTheme } from "../themes/colors";
 import { countUnreadNotifications } from "../lib/api";
+import { useAuth } from "../lib/auth";
 
 const POLL_MS = 30_000;
 
 /** Campanita con contador de no leídas + acceso al perfil. */
 export function HeaderActions() {
+  const { signOut } = useAuth();
   const [unread, setUnread] = useState(0);
 
   const refresh = useCallback(() => {
@@ -37,12 +39,22 @@ export function HeaderActions() {
       <Pressable onPress={() => router.push("/profile")} style={styles.iconBtn} accessibilityLabel="Mi perfil">
         <Text style={styles.icon}>👤</Text>
       </Pressable>
+      <Pressable
+        onPress={async () => {
+          await signOut();
+          router.replace("/auth/login");
+        }}
+        style={styles.logout}
+        accessibilityLabel="Cerrar sesión"
+      >
+        <Text style={styles.logoutText}>Salir</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 4 },
+  row: { flexDirection: "row", gap: 6, alignItems: "center" },
   iconBtn: {
     width: 40,
     height: 40,
@@ -54,6 +66,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   icon: { fontSize: 18 },
+  logout: {
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    backgroundColor: colorsTheme.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoutText: { color: colorsTheme.primary, fontWeight: "800", fontSize: 13 },
   badge: {
     position: "absolute",
     top: -4,
