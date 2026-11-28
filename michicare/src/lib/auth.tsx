@@ -21,6 +21,8 @@ type AuthContextValue = {
   /** Devuelve "confirm_email" si Supabase pide confirmar el correo antes de entrar. */
   signUp: (data: SignUpData) => Promise<Profile | "confirm_email">;
   signOut: () => Promise<void>;
+  /** Vuelve a leer el perfil (por ejemplo, después de editarlo). */
+  refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -28,11 +30,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 async function fetchProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, display_name, city")
+    .select("id, role, display_name, city, shelter_description")
     .eq("id", userId)
     .single();
   if (error) throw error;
-  return { id: data.id, role: data.role, displayName: data.display_name, city: data.city };
+  return {
+    id: data.id,
+    role: data.role,
+    displayName: data.display_name,
+    city: data.city,
+    shelterDescription: data.shelter_description,
+  };
 }
 
 export function translateAuthError(message: string): string {
@@ -107,6 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     signOut: async () => {
       await supabase.auth.signOut();
+    },
+    refreshProfile: async () => {
+      if (session) setProfile(await fetchProfile(session.user.id));
     },
   };
 

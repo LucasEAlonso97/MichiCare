@@ -52,6 +52,10 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
       si tiene otros animales, mensaje.
 - [x] "Mis solicitudes": estado de cada una y contacto del refugio cuando es aceptada.
 
+### Para todos
+- [x] **Editar perfil**: nombre, zona, WhatsApp (+ Instagram y descripción para refugios).
+- [x] **Notificaciones en la app** (🔔 con contador): nueva solicitud → refugio; aceptada/rechazada → adoptante.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
@@ -69,4 +73,5 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - Borrar del Storage las fotos que se quitan de un gatito.
 - Aprobación/verificación de refugios.
 - Confirmación de email.
-- Notificaciones (nueva solicitud, solicitud aceptada).
+- Notificaciones **push** (con la app cerrada): requiere development build (no anda en Expo Go/Android).
+  La tabla `notifications` ya existe; faltaría guardar el push token y enviar desde la base.
