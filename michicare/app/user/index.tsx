@@ -7,6 +7,7 @@ import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme } from "../../src/themes/colors";
 import { Cat, sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
+import { HeaderActions } from "../../src/components/HeaderActions";
 import { listPublicCats } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 
@@ -22,7 +23,7 @@ const LIVING: [Living, string][] = [
 // A propósito NO hay filtro por edad (ver docs/REQUERIMIENTOS.md).
 
 export default function UserHome() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const { data, error, loading, reload } = useLoad(listPublicCats, []);
   const [seeking, setSeeking] = useState<Seeking>("todos");
   const [city, setCity] = useState<string | null>(null);
@@ -55,14 +56,7 @@ export default function UserHome() {
           <Text style={styles.title}>Hola{profile?.displayName ? `, ${profile.displayName}` : ""} 👋</Text>
           <Text style={styles.subtitle}>Primero, los que más necesitan un hogar</Text>
         </View>
-        <Pressable
-          onPress={async () => {
-            await signOut();
-            router.replace("/auth/login");
-          }}
-        >
-          <Text style={styles.link}>Salir</Text>
-        </Pressable>
+        <HeaderActions />
       </View>
 
       <Pressable style={styles.myRequests} onPress={() => router.push("/user/requests")}>
@@ -86,7 +80,7 @@ export default function UserHome() {
       </View>
 
       {cities.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
           <Chip label="📍 Todas las zonas" active={!city} onPress={() => setCity(null)} />
           {cities.map((c) => (
             <Chip key={c} label={c} active={city === c} onPress={() => setCity(city === c ? null : c)} />
@@ -94,7 +88,7 @@ export default function UserHome() {
         </ScrollView>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
         {LIVING.map(([l, label]) => (
           <Chip key={l} label={label} active={living.includes(l)} onPress={() => toggleLiving(l)} />
         ))}
@@ -147,7 +141,8 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colorsTheme.primary },
   segmentText: { fontWeight: "700", color: colorsTheme.tabText, fontSize: 13 },
   segmentTextActive: { color: "#fff" },
-  chips: { gap: 6, paddingBottom: 8 },
+  chipsScroll: { flexGrow: 0, flexShrink: 0 },
+  chips: { gap: 6, paddingBottom: 8, alignItems: "center" },
   chip: {
     borderWidth: 1,
     borderColor: colorsTheme.border,

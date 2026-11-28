@@ -7,13 +7,14 @@ import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
+import { HeaderActions } from "../../src/components/HeaderActions";
 import { listMyCats, listShelterRequests } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 
 const STATUSES = Object.keys(STATUS_LABEL) as CatStatus[];
 
 export default function ShelterPanel() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const shelterId = profile!.id;
   const { data, error, loading, reload } = useLoad(
     async () => {
@@ -53,14 +54,7 @@ export default function ShelterPanel() {
             {cats.length} gatitos · {urgentCount} urgentes
           </Text>
         </View>
-        <Pressable
-          onPress={async () => {
-            await signOut();
-            router.replace("/auth/login");
-          }}
-        >
-          <Text style={styles.link}>Salir</Text>
-        </Pressable>
+        <HeaderActions />
       </View>
 
       <Pressable style={styles.requestsBtn} onPress={() => router.push("/shelter/requests")}>

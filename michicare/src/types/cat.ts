@@ -36,6 +36,20 @@ export type Profile = {
   role: UserRole;
   displayName: string;
   city: string | null;
+  shelterDescription: string | null;
+};
+
+export type NotificationKind = "request_new" | "request_accepted" | "request_rejected";
+
+export type AppNotification = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  requestId: string | null;
+  catId: string | null;
+  read: boolean;
+  createdAt: number;
 };
 
 export type Contact = { phone: string; instagram: string };

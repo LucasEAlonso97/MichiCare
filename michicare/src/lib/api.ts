@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import {
+  AppNotification,
   AdoptionRequest,
   Cat,
   CatInput,
@@ -271,4 +272,77 @@ export async function getContact(profileId: string): Promise<Contact | null> {
     await supabase.from("profile_contacts").select("phone, instagram").eq("id", profileId).maybeSingle()
   );
   return row;
+}
+
+// ───────────── Perfil ─────────────
+
+export async function getMyContact(userId: string): Promise<Contact> {
+  const row = await getContact(userId);
+  return row ?? { phone: "", instagram: "" };
+}
+
+export async function updateMyProfile(
+  userId: string,
+  data: { displayName: string; city: string; shelterDescription?: string; phone: string; instagram?: string }
+): Promise<void> {
+  const profileChanges: Record<string, string | null> = {
+    display_name: data.displayName.trim(),
+    city: data.city.trim() || null,
+  };
+  if (data.shelterDescription !== undefined)
+    profileChanges.shelter_description = data.shelterDescription.trim() || null;
+
+  check(await supabase.from("profiles").update(profileChanges).eq("id", userId));
+  check(
+    await supabase
+      .from("profile_contacts")
+      .update({ phone: data.phone.trim(), instagram: (data.instagram ?? "").trim() })
+      .eq("id", userId)
+  );
+}
+
+// ───────────── Notificaciones ─────────────
+
+type NotifRow = {
+  id: string;
+  kind: AppNotification["kind"];
+  title: string;
+  body: string;
+  request_id: string | null;
+  cat_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export async function listNotifications(): Promise<AppNotification[]> {
+  const rows = check<NotifRow[]>(
+    await supabase
+      .from("notifications")
+      .select("id, kind, title, body, request_id, cat_id, read_at, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50)
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    body: r.body,
+    requestId: r.request_id,
+    catId: r.cat_id,
+    read: !!r.read_at,
+    createdAt: new Date(r.created_at).getTime(),
+  }));
+}
+
+export async function countUnreadNotifications(): Promise<number> {
+  const { count, error } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null));
 }
