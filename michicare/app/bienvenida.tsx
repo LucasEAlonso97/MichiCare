@@ -44,7 +44,7 @@ export default function Welcome() {
 
       <View style={{ gap: 12, marginTop: 8 }}>
         {STEPS.map((s, i) => (
-          <View key={s.title} style={[styles.step, { backgroundColor: s.bg, transform: [{ rotate: i % 2 ? "0.6deg" : "-0.6deg" }] }]}>
+          <View key={s.title} style={[styles.step, { backgroundColor: s.bg }]}>
             <Text style={styles.stepEmoji}>{s.emoji}</Text>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.stepTitle}>
