@@ -168,7 +168,7 @@ export async function deleteCat(id: string): Promise<void> {
 
 // ───────────── Solicitudes ─────────────
 
-const REQ_COLUMNS = "id, cat_id, user_id, type, status, housing, has_other_pets, message, created_at";
+const REQ_COLUMNS = "id, cat_id, user_id, type, status, housing, has_other_pets, message, commitments, created_at";
 
 type ReqRow = {
   id: string;
@@ -179,6 +179,7 @@ type ReqRow = {
   housing: Housing;
   has_other_pets: boolean;
   message: string;
+  commitments?: string[] | null;
   created_at: string;
   cat?: {
     id: string;
@@ -200,6 +201,7 @@ function toRequest(r: ReqRow): AdoptionRequest {
     housing: r.housing,
     hasOtherPets: r.has_other_pets,
     message: r.message,
+    commitments: r.commitments ?? [],
     createdAt: new Date(r.created_at).getTime(),
     cat: r.cat
       ? {
@@ -218,7 +220,14 @@ function toRequest(r: ReqRow): AdoptionRequest {
 
 export async function createRequest(
   userId: string,
-  data: { catId: string; type: RequestType; housing: Housing; hasOtherPets: boolean; message: string }
+  data: {
+    catId: string;
+    type: RequestType;
+    housing: Housing;
+    hasOtherPets: boolean;
+    message: string;
+    commitments: string[];
+  }
 ): Promise<void> {
   const res = await supabase.from("adoption_requests").insert({
     user_id: userId,
@@ -227,6 +236,7 @@ export async function createRequest(
     housing: data.housing,
     has_other_pets: data.hasOtherPets,
     message: data.message.trim(),
+    commitments: data.commitments,
   });
   if (res.error?.code === "23505") throw new Error("Ya enviaste una solicitud de este tipo para este gatito");
   check(res);
@@ -296,6 +306,7 @@ export async function updateMyProfile(
     shelterDescription?: string;
     shelterNeeds?: string;
     donationAlias?: string;
+    adoptionCommitments?: string;
     phone: string;
     instagram?: string;
   }
@@ -308,6 +319,8 @@ export async function updateMyProfile(
     profileChanges.shelter_description = data.shelterDescription.trim() || null;
   if (data.shelterNeeds !== undefined) profileChanges.shelter_needs = data.shelterNeeds.trim() || null;
   if (data.donationAlias !== undefined) profileChanges.donation_alias = data.donationAlias.trim() || null;
+  if (data.adoptionCommitments !== undefined)
+    profileChanges.adoption_commitments = data.adoptionCommitments.trim() || null;
 
   check(await supabase.from("profiles").update(profileChanges).eq("id", userId));
   check(
@@ -373,6 +386,7 @@ export type PublicShelter = {
   description: string | null;
   needs: string | null;
   donationAlias: string | null;
+  commitments: string | null;
 };
 
 export async function getShelter(id: string): Promise<PublicShelter | null> {
@@ -384,11 +398,12 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     shelter_description: string | null;
     shelter_needs: string | null;
     donation_alias: string | null;
+    adoption_commitments: string | null;
   };
   const row = check<Row | null>(
     await supabase
       .from("profiles")
-      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias")
+      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments")
       .eq("id", id)
       .maybeSingle()
   );
@@ -400,6 +415,7 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     description: row.shelter_description,
     needs: row.shelter_needs,
     donationAlias: row.donation_alias,
+    commitments: row.adoption_commitments,
   };
 }
 

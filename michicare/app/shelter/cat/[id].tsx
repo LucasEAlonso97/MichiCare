@@ -49,6 +49,11 @@ export default function ShelterCatDetail() {
         <View style={styles.content}>
           <CatHeader cat={{ ...cat, shelter: undefined }} />
           <ShareStoryButton catId={cat.id} adopted={cat.status === "adoptado"} />
+          {cat.status !== "adoptado" ? (
+            <Pressable style={styles.cardBtn} onPress={() => router.push(`/tarjeta/${cat.id}`)}>
+              <Text style={styles.cardText}>🖨️ Tarjeta con QR para ferias</Text>
+            </Pressable>
+          ) : null}
           <Pressable style={styles.careBtn} onPress={() => router.push(`/cuidado/${cat.id}`)}>
             <Text style={styles.careText}>🩺 Libreta sanitaria{cat.status === "adoptado" ? " y seguimiento" : ""}</Text>
           </Pressable>
@@ -119,6 +124,8 @@ const styles = StyleSheet.create({
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, fontWeight: "700" },
   content: { padding: 16, gap: 6 },
+  cardBtn: { borderWidth: 2, borderColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 12, alignItems: "center" },
+  cardText: { color: colorsTheme.primary, fontWeight: "800", fontSize: 15 },
   careBtn: { backgroundColor: colorsTheme.accentLight, borderRadius: 16, paddingVertical: 13, alignItems: "center" },
   careText: { color: palette.salviaDark, fontWeight: "800", fontSize: 15 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -61,6 +61,10 @@ export default function Login() {
               onSubmitEditing={handleLogin}
             />
 
+            <Pressable onPress={() => router.push("/auth/recuperar")} style={{ alignSelf: "flex-end" }}>
+              <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text>
+            </Pressable>
+
             {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
             <Pressable
@@ -113,6 +117,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 18, fontWeight: "700", color: colorsTheme.text, textAlign: "center" },
   cardDesc: { fontSize: 12, color: colorsTheme.muted, textAlign: "center", marginTop: 6, marginBottom: 14 },
+  forgot: { color: colorsTheme.primary, fontWeight: "700", fontSize: 13 },
   registerBtn: { paddingVertical: 18, alignItems: "center" },
   registerText: { color: colorsTheme.primary },
 });

@@ -79,6 +79,13 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] Al pasar a Adoptado se registra automáticamente quién adoptó (la solicitud de adopción aceptada).
 - [x] "Mis michis" en el inicio del adoptante.
 
+### Confianza y ferias
+- [x] **Recuperar contraseña** (link por mail → pantalla para elegir una nueva).
+- [x] **Compromiso de adopción/tránsito**: checklist obligatorio antes de postularse (castración, redes, veterinario,
+      no regalarlo, fotos de seguimiento). El refugio puede sumar puntos propios y ve lo que la persona aceptó.
+- [x] **Ficha pública del michi** (`/michi/<id>`): se ve sin cuenta.
+- [x] **Tarjeta imprimible con QR** (A6) para ferias de adopción: foto, nombre, rasgos y QR a la ficha pública.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
