@@ -8,7 +8,7 @@ import { colorsTheme } from "../../src/themes/colors";
 import { Cat, sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { HeaderActions } from "../../src/components/HeaderActions";
-import { listPublicCats } from "../../src/lib/api";
+import { listFavoriteIds, listPublicCats, setFavorite } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 
 type Seeking = "todos" | "adopcion" | "transito";
@@ -25,6 +25,20 @@ const LIVING: [Living, string][] = [
 export default function UserHome() {
   const { profile } = useAuth();
   const { data, error, loading, reload } = useLoad(listPublicCats, []);
+  const { data: favs, setData: setFavs } = useLoad(listFavoriteIds, []);
+  const [onlyFavs, setOnlyFavs] = useState(false);
+  const toggleFav = async (catId: string) => {
+    const on = !favs?.has(catId);
+    const next = new Set(favs ?? []);
+    if (on) next.add(catId);
+    else next.delete(catId);
+    setFavs(next); // optimista
+    try {
+      await setFavorite(profile!.id, catId, on);
+    } catch {
+      setFavs(favs);
+    }
+  };
   const [seeking, setSeeking] = useState<Seeking>("todos");
   const [city, setCity] = useState<string | null>(null);
   const [living, setLiving] = useState<Living[]>([]);
@@ -39,9 +53,10 @@ export default function UserHome() {
     const matches = (c: Cat) =>
       (seeking === "todos" || c.lookingFor === seeking || c.lookingFor === "ambos") &&
       (!city || c.shelter?.city?.trim() === city) &&
-      living.every((l) => c[l]);
+      living.every((l) => c[l]) &&
+      (!onlyFavs || !!favs?.has(c.id));
     return sortByPriority((data ?? []).filter(matches));
-  }, [data, seeking, city, living]);
+  }, [data, seeking, city, living, onlyFavs, favs]);
 
   if (loading) return <Loading text="Buscando michis..." />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
@@ -89,6 +104,7 @@ export default function UserHome() {
       )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
+        <Chip label={`❤️ Favoritos${favs?.size ? ` (${favs.size})` : ""}`} active={onlyFavs} onPress={() => setOnlyFavs(!onlyFavs)} />
         {LIVING.map(([l, label]) => (
           <Chip key={l} label={label} active={living.includes(l)} onPress={() => toggleLiving(l)} />
         ))}
@@ -100,10 +116,21 @@ export default function UserHome() {
         contentContainerStyle={{ gap: 14, paddingBottom: 40 }}
         onRefresh={reload}
         refreshing={false}
-        renderItem={({ item }) => <CatCard cat={item} onPress={() => router.push(`/user/cat/${item.id}`)} />}
+        renderItem={({ item }) => (
+          <CatCard
+            cat={item}
+            favorite={!!favs?.has(item.id)}
+            onToggleFavorite={() => toggleFav(item.id)}
+            onPress={() => router.push(`/user/cat/${item.id}`)}
+          />
+        )}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {data?.length ? "Ningún gatito coincide con los filtros." : "Todavía no hay gatitos publicados."}
+            {onlyFavs
+              ? "Todavía no guardaste favoritos. Tocá 🤍 en un michi."
+              : data?.length
+                ? "Ningún gatito coincide con los filtros."
+                : "Todavía no hay gatitos publicados."}
           </Text>
         }
       />
