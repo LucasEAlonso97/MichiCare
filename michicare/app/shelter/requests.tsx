@@ -5,10 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { RequestStatusBadge } from "../../src/components/Badges";
 import { ContactLinks } from "../../src/components/ContactLinks";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { AdoptionRequest, REQUEST_TYPE_LABEL, RequestStatus } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
-import { listContacts, listShelterRequests, setRequestStatus } from "../../src/lib/api";
+import { listContacts, listShelterRequests, markAdoptedBy, setRequestStatus } from "../../src/lib/api";
+import { Icon } from "../../src/components/Icon";
+import { PawRain } from "../../src/components/PawRain";
 import { useLoad } from "../../src/lib/useLoad";
 
 type Tab = "pendiente" | "resueltas";
@@ -25,6 +27,24 @@ export default function ShelterRequests() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [openCommit, setOpenCommit] = useState<string | null>(null);
+  const [confirmAdopt, setConfirmAdopt] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+
+  const adopt = async (r: AdoptionRequest) => {
+    setBusyId(r.id);
+    setActionError("");
+    try {
+      await markAdoptedBy(r.catId, r.userId);
+      setConfirmAdopt(null);
+      setCelebrate(true);
+      setTimeout(() => setCelebrate(false), 3200);
+      await reload();
+    } catch (e) {
+      setActionError((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const visible = useMemo(
     () =>
@@ -54,6 +74,7 @@ export default function ShelterRequests() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {celebrate ? <PawRain /> : null}
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()}>
           <Text style={styles.link}>‹ Panel</Text>
@@ -150,6 +171,40 @@ export default function ShelterRequests() {
                   </Pressable>
                 </View>
               )}
+              {r.status === "aceptada" && r.type === "adopcion" && r.cat?.status !== "adoptado" ? (
+                confirmAdopt === r.id ? (
+                  <View style={styles.adoptConfirm}>
+                    <Text style={styles.adoptConfirmText}>
+                      ¿{r.cat?.name} ya se fue a vivir con {r.applicant?.displayName || "esta persona"}? Va a pasar a
+                      Adoptad{r.cat?.sex === "macho" ? "o" : "a"}, su familia va a ver la libreta sanitaria y le vamos a
+                      pedir fotos de seguimiento.
+                    </Text>
+                    <View style={styles.actions}>
+                      <Pressable style={[styles.btn, styles.reject]} onPress={() => setConfirmAdopt(null)}>
+                        <Text style={styles.rejectText}>Todavía no</Text>
+                      </Pressable>
+                      <Pressable
+                        disabled={busyId === r.id}
+                        style={[styles.btn, styles.adoptBtn, busyId === r.id && { opacity: 0.6 }]}
+                        onPress={() => adopt(r)}
+                      >
+                        <Text style={styles.acceptText}>{busyId === r.id ? "..." : "Sí, ¡se fue a casa!"}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable style={styles.adoptCta} onPress={() => setConfirmAdopt(r.id)}>
+                    <Icon name="home-outline" size={18} color="#fff" />
+                    <Text style={styles.acceptText}>Marcar a {r.cat?.name} como adoptad{r.cat?.sex === "macho" ? "o" : "a"}</Text>
+                  </Pressable>
+                )
+              ) : null}
+              {r.status === "aceptada" && r.cat?.status === "adoptado" ? (
+                <Pressable style={styles.adoptedRow} onPress={() => router.push(`/cuidado/${r.catId}`)}>
+                  <Icon name="sparkles-outline" size={16} color={colorsTheme.success} />
+                  <Text style={styles.adoptedText}>Adoptad{r.cat?.sex === "macho" ? "o" : "a"} · ver libreta y seguimiento</Text>
+                </Pressable>
+              ) : null}
               {r.status === "pendiente" && (
                 <Text style={styles.hint}>
                   Al aceptar, {r.cat?.name} pasa a “En proceso” y la persona ve tu contacto.
@@ -168,7 +223,7 @@ const styles = StyleSheet.create({
   topBar: { paddingVertical: 12 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text, marginBottom: 12 },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, marginBottom: 12 },
   tabs: { flexDirection: "row", backgroundColor: colorsTheme.tabBg, borderRadius: 12, padding: 4, marginBottom: 12 },
   tab: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: "center" },
   tabActive: { backgroundColor: colorsTheme.primary },
@@ -198,5 +253,20 @@ const styles = StyleSheet.create({
   rejectText: { color: colorsTheme.tabText, fontWeight: "700" },
   accept: { backgroundColor: colorsTheme.primary },
   acceptText: { color: "#fff", fontWeight: "800" },
+  adoptCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: colorsTheme.success,
+    borderRadius: 12,
+    paddingVertical: 12,
+    marginTop: 6,
+  },
+  adoptBtn: { backgroundColor: colorsTheme.success },
+  adoptConfirm: { backgroundColor: colorsTheme.successBg, borderRadius: 12, padding: 12, gap: 6, marginTop: 6 },
+  adoptConfirmText: { color: colorsTheme.text, lineHeight: 20 },
+  adoptedRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  adoptedText: { color: colorsTheme.success, fontWeight: "800" },
   hint: { fontSize: 11, color: colorsTheme.muted },
 });

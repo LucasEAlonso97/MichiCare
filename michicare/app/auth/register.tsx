@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { homeFor, useAuth } from "../../src/lib/auth";
 import { UserRole } from "../../src/types/cat";
@@ -156,7 +156,7 @@ export default function Register() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 16, paddingTop: 48, backgroundColor: colorsTheme.bg },
-  title: { fontSize: 26, fontWeight: "800", color: colorsTheme.text, textAlign: "center" },
+  title: { fontSize: 26, fontFamily: fonts.title, color: colorsTheme.text, textAlign: "center" },
   subtitle: { color: colorsTheme.muted, textAlign: "center", marginTop: 6, marginBottom: 16 },
   tabs: { flexDirection: "row", backgroundColor: colorsTheme.tabBg, borderRadius: 12, padding: 4, marginBottom: 14 },
   tab: { flex: 1, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10, alignItems: "center" },

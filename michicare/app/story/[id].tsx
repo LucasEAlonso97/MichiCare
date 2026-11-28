@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { getCat, getFollowup } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 import { renderStory, shareOrDownload, storySupported } from "../../src/lib/story";
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
-  title: { fontSize: 24, fontWeight: "800", color: colorsTheme.text, marginTop: 6 },
+  title: { fontSize: 24, fontFamily: fonts.title, color: colorsTheme.text, marginTop: 6 },
   muted: { color: colorsTheme.muted },
   previewWrap: {
     alignSelf: "center",

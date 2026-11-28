@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CatCard } from "../../src/components/CatCard";
 import { FadeIn } from "../../src/components/FadeIn";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { Cat, sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { HeaderActions } from "../../src/components/HeaderActions";
@@ -24,6 +24,7 @@ import {
   setFavorite,
 } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
+import { Icon } from "../../src/components/Icon";
 
 type Seeking = "todos" | "adopcion" | "transito";
 type Living = "goodWithCats" | "goodWithDogs" | "goodWithKids";
@@ -115,7 +116,7 @@ export default function UserHome() {
                 <Text style={styles.myCatName} numberOfLines={1}>
                   {c.name}
                 </Text>
-                <Text style={styles.myCatSub}>🩺 Libreta</Text>
+                <Text style={styles.myCatSub}>Libreta</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -126,7 +127,10 @@ export default function UserHome() {
         style={styles.myRequests}
         onPress={() => router.push("/user/requests")}
       >
-        <Text style={styles.myRequestsText}>📨 Mis solicitudes</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Icon name="mail-outline" size={18} color={colorsTheme.primary} />
+          <Text style={styles.myRequestsText}>Mis solicitudes</Text>
+        </View>
         <Text style={styles.link}>Ver ›</Text>
       </Pressable>
 
@@ -263,7 +267,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 8,
   },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text },
   subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   myCats: { backgroundColor: colorsTheme.accentLight, borderRadius: 18, padding: 12, marginBottom: 12, gap: 8 },

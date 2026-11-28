@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
-import { colorsTheme } from "../themes/colors";
+import { fonts, colorsTheme } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
+import { Icon } from "./Icon";
 
 /** Fotos + ficha completa del gatito. Se usa en la vista del refugio y del adoptante. */
 export function CatPhotos({ photos }: { photos: string[] }) {
@@ -37,7 +38,7 @@ export function CatHeader({ cat, showStatus }: { cat: Cat; showStatus?: boolean 
       </Text>
       {cat.shelter ? (
         <Text style={styles.shelterLink} onPress={() => router.push(`/refugio/${cat.shelter!.id}`)}>
-          🏠 {cat.shelter.displayName}
+          <Icon name="home-outline" size={14} color={colorsTheme.primary} /> {cat.shelter.displayName}
           {cat.shelter.city ? ` · ${cat.shelter.city}` : ""} ›
         </Text>
       ) : null}
@@ -87,7 +88,7 @@ export const catInfoStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   photoEmpty: { width: "100%", backgroundColor: colorsTheme.primaryLight, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  name: { flex: 1, fontSize: 26, fontWeight: "800", color: colorsTheme.text },
+  name: { flex: 1, fontSize: 26, fontFamily: fonts.title, color: colorsTheme.text },
   meta: { color: colorsTheme.muted },
   shelterLink: { color: colorsTheme.primary, fontWeight: "700" },
   section: catInfoStyles.section,

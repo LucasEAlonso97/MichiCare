@@ -4,7 +4,7 @@ import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
 import { FormField, formStyles } from "../src/components/FormField";
-import { colorsTheme } from "../src/themes/colors";
+import { fonts, colorsTheme } from "../src/themes/colors";
 import { useAuth } from "../src/lib/auth";
 import { getMyContact, updateMyProfile } from "../src/lib/api";
 import { useLoad } from "../src/lib/useLoad";
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text, marginTop: 8 },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, marginTop: 8 },
   section: { fontSize: 15, fontWeight: "800", color: colorsTheme.text, marginTop: 8 },
   muted: { color: colorsTheme.muted, fontSize: 12 },
   card: {

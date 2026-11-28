@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { RequestStatusBadge } from "../../src/components/Badges";
 import { ContactLinks } from "../../src/components/ContactLinks";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { REQUEST_TYPE_LABEL } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { listContacts, listMyRequests } from "../../src/lib/api";
@@ -84,7 +84,7 @@ export default function MyRequests() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg, paddingHorizontal: 16 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text, marginBottom: 12 },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, marginBottom: 12 },
   empty: { textAlign: "center", color: colorsTheme.muted, marginTop: 24 },
   card: {
     backgroundColor: colorsTheme.card,

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatDetails, CatHeader, CatPhotos } from "../../src/components/CatInfo";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme, palette } from "../../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { useAuth } from "../../src/lib/auth";
 import { getCat } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
@@ -88,7 +88,7 @@ export default function PublicMichi() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 },
-  brand: { fontSize: 18, fontWeight: "800", color: colorsTheme.primary },
+  brand: { fontSize: 18, fontFamily: fonts.title, color: colorsTheme.primary },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   content: { padding: 16, gap: 6 },
   adoptedBanner: { backgroundColor: colorsTheme.accentLight, borderRadius: 14, padding: 12, marginBottom: 6 },

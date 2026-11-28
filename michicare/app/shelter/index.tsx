@@ -1,29 +1,35 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CatCard } from "../../src/components/CatCard";
+import { CatCard, waitingDays } from "../../src/components/CatCard";
 import { FadeIn } from "../../src/components/FadeIn";
+import { Icon, IconName } from "../../src/components/Icon";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme, statusColors } from "../../src/themes/colors";
+import { HeaderActions } from "../../src/components/HeaderActions";
+import { colorsTheme, fonts, palette, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
-import { HeaderActions } from "../../src/components/HeaderActions";
-import { listMyCats, listShelterRequests } from "../../src/lib/api";
+import { AttentionItem, listMyCats, listShelterAttention, listShelterRequests } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
+import { daysUntil, relativeDays } from "../../src/lib/dates";
 
+const LOGO = require("../../src/assets/logo.png");
 const STATUSES = Object.keys(STATUS_LABEL) as CatStatus[];
+
+type Attention = { key: string; icon: IconName; color: string; bg: string; text: string; onPress: () => void };
 
 export default function ShelterPanel() {
   const { profile } = useAuth();
   const shelterId = profile!.id;
-  const { data, error, loading, reload } = useLoad(
-    async () => {
-      const [cats, requests] = await Promise.all([listMyCats(shelterId), listShelterRequests(shelterId)]);
-      return { cats, pending: requests.filter((r) => r.status === "pendiente").length };
-    },
-    [shelterId]
-  );
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [cats, requests, attention] = await Promise.all([
+      listMyCats(shelterId),
+      listShelterRequests(shelterId),
+      listShelterAttention(shelterId).catch(() => [] as AttentionItem[]),
+    ]);
+    return { cats, pending: requests.filter((r) => r.status === "pendiente").length, attention };
+  }, [shelterId]);
   const cats = useMemo(() => data?.cats ?? [], [data]);
   const pending = data?.pending ?? 0;
   const [filter, setFilter] = useState<CatStatus | null>(null);
@@ -34,159 +40,331 @@ export default function ShelterPanel() {
     return c;
   }, [cats]);
 
-  const urgentCount = cats.filter((c) => c.urgency === "alta" && c.status !== "adoptado").length;
+  const visible = useMemo(() => sortByPriority(filter ? cats.filter((c) => c.status === filter) : cats), [cats, filter]);
 
-  const visible = useMemo(
-    () => sortByPriority(filter ? cats.filter((c) => c.status === filter) : cats),
-    [cats, filter]
-  );
+  const attention = useMemo<Attention[]>(() => {
+    const list: Attention[] = [];
+    if (pending > 0)
+      list.push({
+        key: "requests",
+        icon: "mail-unread-outline",
+        color: palette.terracotaDark,
+        bg: palette.terracotaLight,
+        text: pending === 1 ? "Tenés 1 solicitud nueva para responder" : `Tenés ${pending} solicitudes nuevas para responder`,
+        onPress: () => router.push("/shelter/requests"),
+      });
+    for (const a of data?.attention ?? []) {
+      if (a.kind === "health") {
+        const d = daysUntil(a.dueOn);
+        list.push({
+          key: `h-${a.catId}-${a.label}`,
+          icon: "medkit-outline",
+          color: "#8A5A0B",
+          bg: palette.mielLight,
+          text: `${a.label} de ${a.catName} ${d < 0 ? `venció ${relativeDays(d)}` : `vence ${relativeDays(d)}`}`,
+          onPress: () => router.push(`/cuidado/${a.catId}`),
+        });
+      } else {
+        list.push({
+          key: `f-${a.catId}`,
+          icon: "camera-outline",
+          color: palette.salviaDark,
+          bg: palette.salviaLight,
+          text: `Llegaron fotos de ${a.catName} en su nuevo hogar`,
+          onPress: () => router.push(`/cuidado/${a.catId}`),
+        });
+      }
+    }
+    const longWait = cats.filter((c) => waitingDays(c) >= 30).sort((a, b) => waitingDays(b) - waitingDays(a))[0];
+    if (longWait)
+      list.push({
+        key: `w-${longWait.id}`,
+        icon: "megaphone-outline",
+        color: palette.terracotaDark,
+        bg: colorsTheme.card,
+        text: `${longWait.name} espera hace ${waitingDays(longWait)} días. ¿Le hacemos una historia?`,
+        onPress: () => router.push(`/story/${longWait.id}`),
+      });
+    return list;
+  }, [data, pending, cats]);
 
-  if (loading) return <Loading text="Cargando tus gatitos..." />;
+  if (loading) return <Loading text="Cargando tus michis..." />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>
-            {profile!.displayName || "Panel del refugio"}
-          </Text>
-          <Text style={styles.subtitle}>
-            {cats.length} {cats.length === 1 ? "gatito" : "gatitos"} · {urgentCount}{" "}
-            {urgentCount === 1 ? "urgente" : "urgentes"}
-          </Text>
+  const available = cats.filter((c) => c.status !== "adoptado");
+  const urgent = available.filter((c) => c.urgency === "alta").length;
+  const summary =
+    cats.length === 0
+      ? "Cargá tu primer michi para empezar 🐾"
+      : urgent > 0
+        ? { pre: urgent === 1 ? "1 michi necesita hogar" : `${urgent} michis necesitan hogar`, tag: "urgente" }
+        : available.length > 0
+          ? `${available.length} ${available.length === 1 ? "michi busca" : "michis buscan"} hogar`
+          : "¡Todos tus michis encontraron familia! 🎉";
+
+  const actions: { icon: IconName; label: string; bg: string; color: string; badge?: number; onPress: () => void }[] = [
+    { icon: "add", label: "Nuevo michi", bg: palette.terracota, color: "#fff", onPress: () => router.push("/shelter/cat/new") },
+    {
+      icon: "mail-outline",
+      label: "Solicitudes",
+      bg: palette.terracotaLight,
+      color: palette.terracotaDark,
+      badge: pending,
+      onPress: () => router.push("/shelter/requests"),
+    },
+    {
+      icon: "storefront-outline",
+      label: "Mi página",
+      bg: palette.salviaLight,
+      color: palette.salviaDark,
+      onPress: () => router.push(`/refugio/${shelterId}`),
+    },
+    { icon: "heart-circle-outline", label: "Cómo ayudar", bg: palette.mielLight, color: "#8A5A0B", onPress: () => router.push("/profile") },
+  ];
+
+  const header = (
+    <View>
+      {/* Encabezado */}
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.heroWho}>
+            <View style={styles.avatar}>
+              <Image source={LOGO} style={{ width: 32, height: 27 }} resizeMode="contain" />
+            </View>
+            <Text style={styles.hello}>Hola 👋</Text>
+          </View>
+          <HeaderActions onColor />
         </View>
-        <HeaderActions />
+        <Text style={styles.name} numberOfLines={2}>
+          {profile!.displayName || "Refugio"}
+        </Text>
+        {typeof summary === "string" ? (
+          <Text style={styles.summary}>{summary}</Text>
+        ) : (
+          <Text style={styles.summary}>
+            {summary.pre} <Text style={styles.summaryTag}> {summary.tag} </Text>
+          </Text>
+        )}
       </View>
 
-      <Pressable style={styles.publicBtn} onPress={() => router.push(`/refugio/${shelterId}`)}>
-        <Text style={styles.publicText}>🏠 Ver mi página pública</Text>
-        <Text style={styles.link}>›</Text>
-      </Pressable>
+      {/* Accesos rápidos */}
+      <View style={styles.actions}>
+        {actions.map((a) => (
+          <Pressable
+            key={a.label}
+            onPress={a.onPress}
+            style={({ pressed }) => [styles.action, pressed && { transform: [{ scale: 0.95 }] }]}
+            accessibilityLabel={a.label}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: a.bg }]}>
+              <Icon name={a.icon} size={22} color={a.color} />
+              {a.badge ? (
+                <View style={styles.actionBadge}>
+                  <Text style={styles.actionBadgeText}>{a.badge > 9 ? "9+" : a.badge}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.actionLabel} numberOfLines={1}>
+              {a.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
-      <Pressable style={styles.requestsBtn} onPress={() => router.push("/shelter/requests")}>
-        <Text style={styles.requestsText}>📨 Solicitudes</Text>
-        {pending > 0 ? (
-          <View style={styles.pendingBadge}>
-            <Text style={styles.pendingText}>{pending} {pending === 1 ? "nueva" : "nuevas"}</Text>
-          </View>
-        ) : (
-          <Text style={styles.subtitle}>Sin pendientes</Text>
-        )}
-      </Pressable>
-
-      {/* Vista de estados */}
-      <View style={styles.statusGrid}>
-        {STATUSES.map((s) => {
-          const active = filter === s;
-          return (
+      {/* Necesita tu atención */}
+      {attention.length ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Necesita tu atención</Text>
+          {attention.map((a) => (
             <Pressable
-              key={s}
-              onPress={() => setFilter(active ? null : s)}
-              style={[
-                styles.statusBox,
-                { backgroundColor: statusColors[s].bg },
-                active && { borderColor: statusColors[s].fg },
+              key={a.key}
+              onPress={a.onPress}
+              style={({ pressed }) => [
+                styles.attention,
+                { backgroundColor: a.bg },
+                a.bg === colorsTheme.card && styles.attentionOutline,
+                pressed && { opacity: 0.85 },
               ]}
             >
-              <Text style={[styles.statusCount, { color: statusColors[s].fg }]}>{counts[s]}</Text>
-              <Text style={[styles.statusLabel, { color: statusColors[s].fg }]}>{STATUS_LABEL[s]}</Text>
+              <Icon name={a.icon} size={20} color={a.color} />
+              <Text style={styles.attentionText}>{a.text}</Text>
+              <Icon name="chevron-forward" size={18} color={a.color} />
             </Pressable>
-          );
-        })}
-      </View>
+          ))}
+        </View>
+      ) : null}
 
-      <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>
-          {filter ? STATUS_LABEL[filter] : "Todos"} · por urgencia
-        </Text>
-        {filter && (
-          <Pressable onPress={() => setFilter(null)}>
-            <Text style={styles.link}>Ver todos</Text>
-          </Pressable>
-        )}
+      {/* Filtros por estado */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Tus michis</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.filters}>
+          <FilterChip label="Todos" count={cats.length} active={!filter} onPress={() => setFilter(null)} />
+          {STATUSES.map((s) => (
+            <FilterChip
+              key={s}
+              label={STATUS_LABEL[s]}
+              count={counts[s]}
+              color={statusColors[s].fg}
+              active={filter === s}
+              onPress={() => setFilter(filter === s ? null : s)}
+            />
+          ))}
+        </ScrollView>
       </View>
+    </View>
+  );
 
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
       <FlatList
         data={visible}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ gap: 14, paddingBottom: 90 }}
-        renderItem={({ item, index }) => (
-          <FadeIn index={index}>
-            <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
-          </FadeIn>
-        )}
+        ListHeaderComponent={header}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
         onRefresh={reload}
         refreshing={false}
+        renderItem={({ item, index }) => (
+          <View style={{ paddingHorizontal: 16 }}>
+            <FadeIn index={index}>
+              <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
+            </FadeIn>
+          </View>
+        )}
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {cats.length === 0
-              ? "Todavía no cargaste gatitos.\nTocá “Agregar gatito” para empezar."
-              : "No hay gatitos en este estado."}
-          </Text>
+          <View style={styles.empty}>
+            <Text style={styles.emptyEmoji}>🐾</Text>
+            <Text style={styles.emptyText}>
+              {cats.length === 0 ? "Todavía no cargaste michis." : "No hay michis en este estado."}
+            </Text>
+            {cats.length === 0 ? (
+              <Pressable style={styles.emptyBtn} onPress={() => router.push("/shelter/cat/new")}>
+                <Icon name="add" size={18} color="#fff" />
+                <Text style={styles.emptyBtnText}>Cargar el primero</Text>
+              </Pressable>
+            ) : null}
+          </View>
         }
       />
-
-      <Pressable style={styles.fab} onPress={() => router.push("/shelter/cat/new")}>
-        <Text style={styles.fabText}>+ Agregar gatito</Text>
-      </Pressable>
     </SafeAreaView>
   );
 }
 
+function FilterChip({
+  label,
+  count,
+  active,
+  color,
+  onPress,
+}: {
+  label: string;
+  count: number;
+  active: boolean;
+  color?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+      <Text style={[styles.chipText, { color: active ? palette.crema : (color ?? colorsTheme.text) }]}>{label}</Text>
+      <View style={[styles.chipCount, active && styles.chipCountActive]}>
+        <Text style={[styles.chipCountText, active && { color: palette.cacao }]}>{count}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colorsTheme.bg, paddingHorizontal: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
-  subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
-  link: { color: colorsTheme.primary, fontWeight: "700" },
-  publicBtn: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: colorsTheme.primaryLight,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 8,
+  container: { flex: 1, backgroundColor: colorsTheme.bg },
+  hero: {
+    backgroundColor: palette.terracota,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 58,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
   },
-  publicText: { fontWeight: "800", color: colorsTheme.primaryDark },
-  requestsBtn: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  heroWho: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: palette.crema,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  hello: { color: palette.terracotaLight, fontSize: 15, fontFamily: fonts.medium },
+  name: { color: palette.crema, fontSize: 26, fontFamily: fonts.title, marginTop: 12 },
+  summary: { color: palette.crema, fontSize: 17, marginTop: 4, fontFamily: fonts.medium, lineHeight: 26 },
+  summaryTag: { backgroundColor: palette.miel, color: palette.cacao, fontFamily: fonts.title, borderRadius: 6 },
+  actions: {
+    flexDirection: "row",
+    marginHorizontal: 14,
+    marginTop: -40,
     backgroundColor: colorsTheme.card,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colorsTheme.border,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    shadowColor: palette.cacao,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
-  requestsText: { fontWeight: "800", color: colorsTheme.text },
-  pendingBadge: { backgroundColor: colorsTheme.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  pendingText: { color: "#FFFFFF", fontWeight: "800", fontSize: 12 },
-  statusGrid: { flexDirection: "row", gap: 8, marginBottom: 14 },
-  statusBox: {
-    flex: 1,
-    borderRadius: 12,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  statusCount: { fontSize: 20, fontWeight: "800" },
-  statusLabel: { fontSize: 10, fontWeight: "700", textAlign: "center" },
-  listHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colorsTheme.tabText },
-  empty: { textAlign: "center", color: colorsTheme.muted, marginTop: 24 },
-  fab: {
+  action: { flex: 1, alignItems: "center", gap: 6 },
+  actionIcon: { width: 50, height: 50, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  actionBadge: {
     position: "absolute",
-    bottom: 24,
-    right: 16,
-    left: 16,
+    top: -5,
+    right: -5,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: palette.terracota,
+    borderWidth: 2,
+    borderColor: colorsTheme.card,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  actionBadgeText: { color: "#fff", fontSize: 10, fontWeight: "900" },
+  actionLabel: { fontSize: 12, color: colorsTheme.text, fontWeight: "700" },
+  section: { paddingHorizontal: 16, marginTop: 20, gap: 8 },
+  sectionTitle: { fontSize: 17, color: colorsTheme.text, fontFamily: fonts.title },
+  attention: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  attentionOutline: { borderWidth: 1, borderColor: colorsTheme.border },
+  attentionText: { flex: 1, color: colorsTheme.text, fontWeight: "600", fontSize: 14, lineHeight: 19 },
+  filters: { gap: 8, paddingBottom: 12, alignItems: "center" },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    backgroundColor: colorsTheme.card,
+    borderRadius: 999,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+  },
+  chipActive: { backgroundColor: palette.cacao, borderColor: palette.cacao },
+  chipText: { fontWeight: "700", fontSize: 13 },
+  chipCount: { backgroundColor: colorsTheme.bg, borderRadius: 999, minWidth: 22, paddingHorizontal: 6, paddingVertical: 1, alignItems: "center" },
+  chipCountActive: { backgroundColor: palette.miel },
+  chipCountText: { fontSize: 12, fontWeight: "800", color: colorsTheme.muted },
+  empty: { alignItems: "center", padding: 32, gap: 10 },
+  emptyEmoji: { fontSize: 40 },
+  emptyText: { color: colorsTheme.muted, textAlign: "center" },
+  emptyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: colorsTheme.primary,
     borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 12,
   },
-  fabText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  emptyBtnText: { color: "#fff", fontWeight: "800" },
 });

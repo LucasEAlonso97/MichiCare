@@ -109,7 +109,7 @@ export type AdoptionRequest = {
   message: string;
   commitments: string[];
   createdAt: number;
-  cat?: { id: string; name: string; photos: string[]; shelterId: string; shelterName?: string };
+  cat?: { id: string; name: string; photos: string[]; shelterId: string; shelterName?: string; status?: CatStatus; sex?: Sex };
   applicant?: { displayName: string; city: string | null };
 };
 

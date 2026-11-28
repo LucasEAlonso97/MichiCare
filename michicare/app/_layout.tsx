@@ -1,9 +1,19 @@
 import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
+import { useFonts } from "expo-font";
+import {
+  Fredoka_500Medium,
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
+} from "@expo-google-fonts/fredoka";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthProvider } from "../src/lib/auth";
 import { colorsTheme } from "../src/themes/colors";
 
 export default function RootLayout() {
+  // Si las fuentes tardan, la app igual arranca con la letra del sistema.
+  useFonts({ Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold, ...Ionicons.font });
+
   return (
     <AuthProvider>
       {Platform.OS === "web" ? (
