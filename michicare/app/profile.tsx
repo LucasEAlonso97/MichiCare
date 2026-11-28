@@ -21,6 +21,7 @@ export default function ProfileScreen() {
   const [description, setDescription] = useState("");
   const [needs, setNeeds] = useState("");
   const [alias, setAlias] = useState("");
+  const [commitExtras, setCommitExtras] = useState("");
   const [phone, setPhone] = useState("");
   const [instagram, setInstagram] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,7 @@ export default function ProfileScreen() {
     setDescription(profile.shelterDescription ?? "");
     setNeeds(profile.shelterNeeds ?? "");
     setAlias(profile.donationAlias ?? "");
+    setCommitExtras(profile.adoptionCommitments ?? "");
     setPhone(contact.phone);
     setInstagram(contact.instagram);
     setInitialized(true);
@@ -62,6 +64,7 @@ export default function ProfileScreen() {
         shelterDescription: isShelter ? description : undefined,
         shelterNeeds: isShelter ? needs : undefined,
         donationAlias: isShelter ? alias : undefined,
+        adoptionCommitments: isShelter ? commitExtras : undefined,
       });
       await refreshProfile();
       setSaved(true);
@@ -142,6 +145,30 @@ export default function ProfileScreen() {
                   }}
                   autoCapitalize="none"
                   placeholder="patitas.felices.mp"
+                />
+              </View>
+            </>
+          )}
+
+          {isShelter && (
+            <>
+              <Text style={styles.section}>Compromiso de adopción 🤝</Text>
+              <Text style={styles.muted}>
+                Quien se postula acepta los compromisos básicos de MichiCare (castración, redes, veterinario, no regalarlo,
+                fotos de seguimiento). Acá podés sumar los tuyos.
+              </Text>
+              <View style={styles.card}>
+                <FormField
+                  label="Compromisos propios del refugio"
+                  value={commitExtras}
+                  onChangeText={(v) => {
+                    setCommitExtras(v);
+                    setSaved(false);
+                  }}
+                  multiline
+                  style={{ minHeight: 80, textAlignVertical: "top" }}
+                  placeholder={"Firmar el contrato de adopción en persona\nVisita de seguimiento al mes"}
+                  hint="Uno por línea."
                 />
               </View>
             </>

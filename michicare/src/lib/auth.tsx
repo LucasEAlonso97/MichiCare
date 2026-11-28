@@ -21,6 +21,10 @@ type AuthContextValue = {
   /** Devuelve "confirm_email" si Supabase pide confirmar el correo antes de entrar. */
   signUp: (data: SignUpData) => Promise<Profile | "confirm_email">;
   signOut: () => Promise<void>;
+  /** Manda el mail para elegir una contraseña nueva. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Cambia la contraseña de la sesión actual (después de entrar por el link del mail). */
+  updatePassword: (password: string) => Promise<void>;
   /** Vuelve a leer el perfil (por ejemplo, después de editarlo). */
   refreshProfile: () => Promise<void>;
 };
@@ -30,7 +34,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 async function fetchProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias")
+    .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments")
     .eq("id", userId)
     .single();
   if (error) throw error;
@@ -42,6 +46,7 @@ async function fetchProfile(userId: string): Promise<Profile> {
     shelterDescription: data.shelter_description,
     shelterNeeds: data.shelter_needs,
     donationAlias: data.donation_alias,
+    adoptionCommitments: data.adoption_commitments,
   };
 }
 
@@ -53,6 +58,8 @@ export function translateAuthError(message: string): string {
   if (/invalid.*email|unable to validate email/i.test(message)) return "El email no es válido";
   if (/signups? (are|is) disabled|signups not allowed/i.test(message))
     return "Por ahora no se pueden crear cuentas nuevas. Probá más tarde.";
+  if (/same.*password|different from the old/i.test(message)) return "La contraseña nueva tiene que ser distinta a la anterior";
+  if (/auth session missing/i.test(message)) return "El link venció. Pedí uno nuevo desde “Olvidé mi contraseña”.";
   if (/rate limit|too many requests/i.test(message))
     return "Demasiados intentos seguidos. Esperá un momento y probá de nuevo.";
   if (/failed to fetch|network/i.test(message)) return "No hay conexión. Revisá tu internet y probá de nuevo.";
@@ -88,6 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
       } else if (event === "TOKEN_REFRESHED") {
         setSession(s);
+      } else if (event === "PASSWORD_RECOVERY") {
+        // Entró por el link de "olvidé mi contraseña"
+        loadSession(s).catch(() => {});
       }
     });
     return () => sub.subscription.unsubscribe();
@@ -123,6 +133,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     signOut: async () => {
       await supabase.auth.signOut();
+    },
+    sendPasswordReset: async (email) => {
+      const base = authRedirectUrl();
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: base ? new URL("auth/nueva-clave", base).href : undefined,
+      });
+      if (error) throw new Error(translateAuthError(error.message));
+    },
+    updatePassword: async (password) => {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw new Error(translateAuthError(error.message));
     },
     refreshProfile: async () => {
       if (session) setProfile(await fetchProfile(session.user.id));
