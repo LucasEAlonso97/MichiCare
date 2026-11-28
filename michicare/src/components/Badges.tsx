@@ -7,14 +7,14 @@ import {
   Urgency,
   URGENCY_LABEL,
 } from "../types/cat";
-import { statusColors, urgencyColors } from "../themes/colors";
+import { requestColors, statusColors, urgencyColors } from "../themes/colors";
 
 export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
   const c = urgencyColors[urgency];
   return (
     <View style={[styles.badge, { backgroundColor: c.bg }]}>
       <Text style={[styles.text, { color: c.fg }]}>
-        {urgency === "alta" ? "⚠ " : ""}
+        {urgency === "alta" ? "🔥 " : ""}
         {URGENCY_LABEL[urgency]}
       </Text>
     </View>
@@ -30,11 +30,7 @@ export function StatusBadge({ status }: { status: CatStatus }) {
   );
 }
 
-const REQUEST_COLORS: Record<RequestStatus, { bg: string; fg: string }> = {
-  pendiente: { bg: "#FEF3C7", fg: "#92400E" },
-  aceptada: { bg: "#DCFCE7", fg: "#166534" },
-  rechazada: { bg: "#F1F5F9", fg: "#64748B" },
-};
+const REQUEST_COLORS = requestColors;
 
 export function RequestStatusBadge({ status }: { status: RequestStatus }) {
   const c = REQUEST_COLORS[status];
@@ -46,6 +42,6 @@ export function RequestStatusBadge({ status }: { status: RequestStatus }) {
 }
 
 const styles = StyleSheet.create({
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: "flex-start" },
-  text: { fontSize: 11, fontWeight: "700" },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: "flex-start" },
+  text: { fontSize: 12, fontWeight: "800" },
 });

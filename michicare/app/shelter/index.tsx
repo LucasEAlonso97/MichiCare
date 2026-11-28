@@ -51,7 +51,8 @@ export default function ShelterPanel() {
             {profile!.displayName || "Panel del refugio"}
           </Text>
           <Text style={styles.subtitle}>
-            {cats.length} gatitos · {urgentCount} urgentes
+            {cats.length} {cats.length === 1 ? "gatito" : "gatitos"} · {urgentCount}{" "}
+            {urgentCount === 1 ? "urgente" : "urgentes"}
           </Text>
         </View>
         <HeaderActions />
@@ -61,7 +62,7 @@ export default function ShelterPanel() {
         <Text style={styles.requestsText}>📨 Solicitudes</Text>
         {pending > 0 ? (
           <View style={styles.pendingBadge}>
-            <Text style={styles.pendingText}>{pending} nuevas</Text>
+            <Text style={styles.pendingText}>{pending} {pending === 1 ? "nueva" : "nuevas"}</Text>
           </View>
         ) : (
           <Text style={styles.subtitle}>Sin pendientes</Text>
@@ -103,9 +104,9 @@ export default function ShelterPanel() {
       <FlatList
         data={visible}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ gap: 10, paddingBottom: 90 }}
+        contentContainerStyle={{ gap: 14, paddingBottom: 90 }}
         renderItem={({ item }) => (
-          <CatCard cat={item} onPress={() => router.push(`/shelter/cat/${item.id}`)} />
+          <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
         )}
         onRefresh={reload}
         refreshing={false}
@@ -143,8 +144,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   requestsText: { fontWeight: "800", color: colorsTheme.text },
-  pendingBadge: { backgroundColor: "#FEE2E2", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  pendingText: { color: "#B91C1C", fontWeight: "800", fontSize: 12 },
+  pendingBadge: { backgroundColor: colorsTheme.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pendingText: { color: "#FFFFFF", fontWeight: "800", fontSize: 12 },
   statusGrid: { flexDirection: "row", gap: 8, marginBottom: 14 },
   statusBox: {
     flex: 1,

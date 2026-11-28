@@ -8,6 +8,7 @@ import { colorsTheme, statusColors } from "../../../src/themes/colors";
 import { CatStatus, STATUS_LABEL } from "../../../src/types/cat";
 import { deleteCat, getCat, setCatStatus } from "../../../src/lib/api";
 import { useLoad } from "../../../src/lib/useLoad";
+import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
 
 export default function ShelterCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,6 +48,7 @@ export default function ShelterCatDetail() {
 
         <View style={styles.content}>
           <CatHeader cat={{ ...cat, shelter: undefined }} />
+          <ShareStoryButton catId={cat.id} />
 
           <Text style={catInfoStyles.section}>Estado</Text>
           <View style={styles.statusRow}>
@@ -117,5 +119,5 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statusChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   statusChipText: { fontSize: 12, fontWeight: "700" },
-  confirmBox: { backgroundColor: "#FEF2F2", borderRadius: 12, padding: 12 },
+  confirmBox: { backgroundColor: colorsTheme.errorBg, borderRadius: 12, padding: 12 },
 });

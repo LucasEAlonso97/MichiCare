@@ -21,7 +21,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  webOuter: { flex: 1, backgroundColor: "#E2E8F0", alignItems: "center" },
+  webOuter: { flex: 1, backgroundColor: colorsTheme.webOuter, alignItems: "center" },
   webInner: {
     flex: 1,
     width: "100%",

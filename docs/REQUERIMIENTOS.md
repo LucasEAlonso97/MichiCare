@@ -56,6 +56,12 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Editar perfil**: nombre, zona, WhatsApp (+ Instagram y descripción para refugios).
 - [x] **Notificaciones en la app** (🔔 con contador): nueva solicitud → refugio; aceptada/rechazada → adoptante.
 
+### Diseño y difusión
+- [x] Paleta **Hogar cálido** (terracota, crema, salvia, miel, cacao): cálida y cercana para refugios y adoptantes.
+- [x] Tarjetas de michi con foto grande, urgencia destacada y rasgos con íconos.
+- [x] **Historia de Instagram** (1080×1920) por michi: polaroid con foto, nombre, rasgos y llamado a la acción.
+      Se comparte desde el celu (menú nativo) o se descarga.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo

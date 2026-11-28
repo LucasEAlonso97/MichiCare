@@ -9,7 +9,7 @@ let html = readFileSync(indexPath, "utf8");
 
 const head = `
     <meta name="description" content="Conectamos refugios de gatos con adoptantes y tránsitos." />
-    <meta name="theme-color" content="#3A5A78" />
+    <meta name="theme-color" content="#D9764A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="MichiCare" />

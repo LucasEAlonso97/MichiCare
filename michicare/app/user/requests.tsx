@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
   thumbEmpty: { backgroundColor: colorsTheme.primaryLight, alignItems: "center", justifyContent: "center" },
   name: { fontWeight: "800", color: colorsTheme.text },
   muted: { color: colorsTheme.muted, fontSize: 12 },
-  accepted: { backgroundColor: "#F0FDF4", borderRadius: 10, padding: 10, gap: 8 },
-  acceptedText: { color: "#166534", fontWeight: "600" },
+  accepted: { backgroundColor: colorsTheme.successBg, borderRadius: 10, padding: 10, gap: 8 },
+  acceptedText: { color: colorsTheme.success, fontWeight: "600" },
 });

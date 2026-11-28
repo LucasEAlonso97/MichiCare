@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     borderColor: colorsTheme.border,
     padding: 12,
   },
-  unread: { backgroundColor: colorsTheme.primaryLight, borderColor: "#C7D7E6" },
+  unread: { backgroundColor: colorsTheme.primaryLight, borderColor: colorsTheme.primary },
   icon: { fontSize: 20 },
   cardTitle: { fontWeight: "800", color: colorsTheme.text },
   body: { color: colorsTheme.text, fontSize: 13 },
