@@ -13,6 +13,9 @@ const ICON: Record<AppNotification["kind"], string> = {
   request_new: "📨",
   request_accepted: "🎉",
   request_rejected: "🐾",
+  health_reminder: "🩺",
+  followup_request: "📸",
+  followup_new: "🏡",
 };
 
 function timeAgo(ts: number) {
@@ -42,7 +45,8 @@ export default function Notifications() {
 
   const open = (n: AppNotification) => {
     if (n.kind === "request_new") router.push("/shelter/requests");
-    else router.push("/user/requests");
+    else if (n.kind === "request_accepted" || n.kind === "request_rejected") router.push("/user/requests");
+    else if (n.catId) router.push(`/cuidado/${n.catId}`);
   };
 
   return (

@@ -133,6 +133,13 @@ function pill(
   return w;
 }
 
+/** Centro de la etiqueta del encabezado, alineada al margen derecho (no se sale de la imagen). */
+function headPillX(ctx: CanvasRenderingContext2D, text: string): number {
+  ctx.font = font(700, 40);
+  const w = ctx.measureText(text).width + 60;
+  return STORY_W - 56 - w / 2;
+}
+
 export function storyCta(cat: Cat): string {
   const la = cat.sex === "hembra" ? "la" : "lo";
   if (cat.lookingFor === "transito") return "¿Le abrís tu casa?";
@@ -140,7 +147,9 @@ export function storyCta(cat: Cat): string {
   return `¿${la === "la" ? "La" : "Lo"} adoptás?`;
 }
 
-export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
+export type StoryFollowup = { photoUrl: string; message: string; daysHome: number };
+
+export async function renderStory(cat: Cat, appUrl: string, followup?: StoryFollowup): Promise<Blob> {
   await loadFont();
   const canvas = document.createElement("canvas");
   canvas.width = STORY_W;
@@ -149,11 +158,11 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   const rand = seeded(cat.id);
 
   const [photo, logo] = await Promise.all([
-    cat.photos[0] ? loadImage(cat.photos[0]) : Promise.resolve(null),
+    followup ? loadImage(followup.photoUrl) : cat.photos[0] ? loadImage(cat.photos[0]) : Promise.resolve(null),
     loadImage(new URL("logo.png", document.baseURI).href),
   ]);
 
-  const adopted = cat.status === "adoptado";
+  const adopted = cat.status === "adoptado" || !!followup;
   const o = cat.sex === "hembra" ? "A" : "O";
 
   // Fondo + huellitas (verde salvia para los adoptados)
@@ -183,13 +192,13 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
 
   if (adopted) {
     ctx.save();
-    ctx.translate(890, headY);
+    ctx.translate(headPillX(ctx, followup ? "🏡 ASÍ ESTÁ HOY" : `🎉 ADOPTAD${o}`), headY);
 
-    pill(ctx, `🎉 ADOPTAD${o}`, 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
+    pill(ctx, followup ? "🏡 ASÍ ESTÁ HOY" : `🎉 ADOPTAD${o}`, 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
     ctx.restore();
   } else if (cat.urgency === "alta") {
     ctx.save();
-    ctx.translate(900, headY);
+    ctx.translate(headPillX(ctx, "🔥 URGENTE"), headY);
 
     pill(ctx, "🔥 URGENTE", 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
     ctx.restore();
@@ -253,17 +262,28 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
 
   // Línea de datos
   const sexIcon = cat.sex === "hembra" ? "♀" : "♂";
-  const seeking = adopted
+  const seeking = followup
+    ? `hace ${followup.daysHome} ${followup.daysHome === 1 ? "día" : "días"} en casa`
+    : adopted
     ? "¡encontró su familia!"
     : cat.lookingFor === "transito" ? "busca tránsito" : cat.lookingFor === "ambos" ? "busca hogar o tránsito" : "busca familia";
   const infoY = py + ph + 90;
   ctx.fillStyle = palette.crema;
   ctx.font = font(600, 46);
   ctx.textAlign = "center";
-  ctx.fillText(`${sexIcon} ${formatAge(cat.ageMonths)} · ${seeking}`, STORY_W / 2, infoY);
+  ctx.fillText(followup ? `🏡 ${seeking}` : `${sexIcon} ${formatAge(cat.ageMonths)} · ${seeking}`, STORY_W / 2, infoY);
 
   // Rasgos
-  const traits = catTraits(cat, 4);
+  // En "Así está hoy", en lugar de rasgos va el mensaje de la familia
+  if (followup?.message) {
+    ctx.font = font(500, 42);
+    ctx.fillStyle = palette.crema;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    const lines = wrapLines(ctx, `“${followup.message}”`, STORY_W - 200, 3);
+    lines.forEach((l, i) => ctx.fillText(l, STORY_W / 2, infoY + 80 + i * 56));
+  }
+  const traits = followup ? [] : catTraits(cat, 4);
   ctx.font = font(600, 34);
   const chipH = 64;
   const gap = 16;
@@ -278,7 +298,7 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
     rows[rows.length - 1].push(t);
     rowW += w + gap;
   }
-  let chipY = infoY + 44;
+  let chipY = followup?.message ? infoY + 80 + 3 * 56 : infoY + 44;
   for (const row of rows.slice(0, 2)) {
     const widths = row.map((t) => ctx.measureText(t).width + 52);
     let x = (STORY_W - (widths.reduce((a, b) => a + b, 0) + gap * (row.length - 1))) / 2;
@@ -300,7 +320,7 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   ctx.save();
   ctx.translate(STORY_W / 2, ctaY + 50);
 
-  pill(ctx, adopted ? "¡Gracias por difundir! 🧡" : storyCta(cat), 0, -50, { bg: palette.cacao, fg: palette.crema, size: 54, padX: 54, h: 108, weight: 700 });
+  pill(ctx, followup ? "¡Gracias, familia! 🧡" : adopted ? "¡Gracias por difundir! 🧡" : storyCta(cat), 0, -50, { bg: palette.cacao, fg: palette.crema, size: 54, padX: 54, h: 108, weight: 700 });
   ctx.restore();
 
   // Pie
