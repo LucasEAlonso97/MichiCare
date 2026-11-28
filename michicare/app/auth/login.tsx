@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { colorsTheme } from "../../src/themes/colors";
 import { AppFooter } from "../../src/components/AppFooter";
@@ -32,7 +32,7 @@ export default function Login() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <View style={styles.logoWrap}>
-            <Text style={styles.logoEmoji}>🐱</Text>
+            <Image source={require("../../src/assets/logo.png")} style={styles.logoImg} resizeMode="contain" />
           </View>
           <Text style={styles.title}>MichiCare</Text>
         </View>
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoEmoji: { fontSize: 44 },
+  logoImg: { width: 84, height: 70 },
   title: { fontSize: 28, fontWeight: "800", color: colorsTheme.text },
   card: {
     backgroundColor: colorsTheme.card,
