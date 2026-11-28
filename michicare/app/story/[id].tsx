@@ -4,15 +4,20 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme } from "../../src/themes/colors";
-import { getCat } from "../../src/lib/api";
+import { getCat, getFollowup } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 import { renderStory, shareOrDownload, storySupported } from "../../src/lib/story";
 
 const APP_URL = "https://lucasealonso97.github.io/MichiCare/";
 
 export default function StoryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: cat, loading, error, reload } = useLoad(() => getCat(id), [id]);
+  const { id, followup: followupId } = useLocalSearchParams<{ id: string; followup?: string }>();
+  const { data, loading, error, reload } = useLoad(async () => {
+    const [cat, fu] = await Promise.all([getCat(id), followupId ? getFollowup(followupId) : Promise.resolve(null)]);
+    return { cat, fu };
+  }, [id, followupId]);
+  const cat = data?.cat ?? null;
+  const fu = data?.fu ?? null;
   const [blob, setBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [renderError, setRenderError] = useState("");
@@ -23,7 +28,13 @@ export default function StoryScreen() {
     let url: string | null = null;
     let alive = true;
     setRenderError("");
-    renderStory(cat, APP_URL)
+    const followup =
+      fu && cat.adoptedAt
+        ? { photoUrl: fu.photoUrl, message: fu.message, daysHome: Math.max(0, Math.floor((fu.createdAt - cat.adoptedAt) / 86_400_000)) }
+        : fu
+          ? { photoUrl: fu.photoUrl, message: fu.message, daysHome: 0 }
+          : undefined;
+    renderStory(cat, APP_URL, followup)
       .then((b) => {
         if (!alive) return;
         url = URL.createObjectURL(b);
@@ -35,7 +46,7 @@ export default function StoryScreen() {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [cat]);
+  }, [cat, fu]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 

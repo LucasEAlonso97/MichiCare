@@ -25,9 +25,11 @@ export type Cat = {
   goodWithKids: boolean;
   description: string;
   createdAt: number;
+  adopterId?: string | null;
+  adoptedAt?: number | null;
 };
 
-export type CatInput = Omit<Cat, "id" | "createdAt" | "shelterId" | "shelter">;
+export type CatInput = Omit<Cat, "id" | "createdAt" | "shelterId" | "shelter" | "adopterId" | "adoptedAt">;
 
 export type UserRole = "user" | "shelter";
 
@@ -41,7 +43,42 @@ export type Profile = {
   donationAlias: string | null;
 };
 
-export type NotificationKind = "request_new" | "request_accepted" | "request_rejected";
+export type NotificationKind =
+  | "request_new"
+  | "request_accepted"
+  | "request_rejected"
+  | "health_reminder"
+  | "followup_request"
+  | "followup_new";
+
+export type HealthKind = "vacuna" | "desparasitacion" | "castracion" | "control" | "otro";
+
+export const HEALTH_KIND: Record<HealthKind, { label: string; icon: string; placeholder: string; defaultMonths: number | null }> = {
+  vacuna: { label: "Vacuna", icon: "💉", placeholder: "Triple felina, antirrábica…", defaultMonths: 12 },
+  desparasitacion: { label: "Desparasitación", icon: "🪱", placeholder: "Interna, externa (pipeta)…", defaultMonths: 3 },
+  castracion: { label: "Castración", icon: "✂️", placeholder: "Castración", defaultMonths: null },
+  control: { label: "Control", icon: "🩺", placeholder: "Control general, análisis…", defaultMonths: 12 },
+  otro: { label: "Otro", icon: "📝", placeholder: "Tratamiento, medicación…", defaultMonths: null },
+};
+
+export type HealthRecord = {
+  id: string;
+  catId: string;
+  kind: HealthKind;
+  title: string;
+  doneOn: string; // YYYY-MM-DD
+  nextDue: string | null; // YYYY-MM-DD
+  notes: string;
+};
+
+export type Followup = {
+  id: string;
+  catId: string;
+  userId: string;
+  photoUrl: string;
+  message: string;
+  createdAt: number;
+};
 
 export type AppNotification = {
   id: string;

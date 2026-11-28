@@ -1,5 +1,8 @@
 import { supabase } from "./supabase";
 import {
+  Followup,
+  HealthKind,
+  HealthRecord,
   AppNotification,
   AdoptionRequest,
   Cat,
@@ -13,7 +16,7 @@ import {
 // ───────────── Mapeo DB ↔ app ─────────────
 
 const CAT_COLUMNS =
-  "id, shelter_id, name, photos, age_months, sex, urgency, status, looking_for, neutered, vaccinated, dewormed, health_notes, good_with_cats, good_with_dogs, good_with_kids, description, created_at";
+  "id, shelter_id, adopter_id, adopted_at, name, photos, age_months, sex, urgency, status, looking_for, neutered, vaccinated, dewormed, health_notes, good_with_cats, good_with_dogs, good_with_kids, description, created_at";
 
 type CatRow = {
   id: string;
@@ -34,6 +37,8 @@ type CatRow = {
   good_with_kids: boolean;
   description: string;
   created_at: string;
+  adopter_id?: string | null;
+  adopted_at?: string | null;
   shelter?: { id: string; display_name: string; city: string | null } | null;
 };
 
@@ -60,6 +65,8 @@ function toCat(r: CatRow): Cat {
     goodWithKids: r.good_with_kids,
     description: r.description,
     createdAt: new Date(r.created_at).getTime(),
+    adopterId: r.adopter_id ?? null,
+    adoptedAt: r.adopted_at ? new Date(r.adopted_at).getTime() : null,
   };
 }
 
@@ -410,4 +417,98 @@ export async function setFavorite(userId: string, catId: string, on: boolean): P
   } else {
     check(await supabase.from("favorites").delete().eq("user_id", userId).eq("cat_id", catId));
   }
+}
+
+// ───────────── Cuidado: libreta sanitaria y seguimiento ─────────────
+
+/** Michis que adoptó esta persona. */
+export async function listMyAdoptedCats(userId: string): Promise<Cat[]> {
+  const rows = check<CatRow[]>(
+    await supabase
+      .from("cats")
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .eq("adopter_id", userId)
+      .eq("status", "adoptado")
+      .order("adopted_at", { ascending: false })
+  );
+  return rows.map(toCat);
+}
+
+type HealthRow = {
+  id: string;
+  cat_id: string;
+  kind: HealthKind;
+  title: string;
+  done_on: string;
+  next_due: string | null;
+  notes: string;
+};
+
+export async function listHealth(catId: string): Promise<HealthRecord[]> {
+  const rows = check<HealthRow[]>(
+    await supabase
+      .from("health_records")
+      .select("id, cat_id, kind, title, done_on, next_due, notes")
+      .eq("cat_id", catId)
+      .order("done_on", { ascending: false })
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    catId: r.cat_id,
+    kind: r.kind,
+    title: r.title,
+    doneOn: r.done_on,
+    nextDue: r.next_due,
+    notes: r.notes,
+  }));
+}
+
+export async function addHealth(rec: Omit<HealthRecord, "id">): Promise<void> {
+  check(
+    await supabase.from("health_records").insert({
+      cat_id: rec.catId,
+      kind: rec.kind,
+      title: rec.title.trim(),
+      done_on: rec.doneOn,
+      next_due: rec.nextDue,
+      notes: rec.notes.trim(),
+    })
+  );
+}
+
+export async function deleteHealth(id: string): Promise<void> {
+  check(await supabase.from("health_records").delete().eq("id", id));
+}
+
+type FollowupRow = { id: string; cat_id: string; user_id: string; photo_url: string; message: string; created_at: string };
+const toFollowup = (r: FollowupRow): Followup => ({
+  id: r.id,
+  catId: r.cat_id,
+  userId: r.user_id,
+  photoUrl: r.photo_url,
+  message: r.message,
+  createdAt: new Date(r.created_at).getTime(),
+});
+
+export async function listFollowups(catId: string): Promise<Followup[]> {
+  const rows = check<FollowupRow[]>(
+    await supabase
+      .from("followups")
+      .select("id, cat_id, user_id, photo_url, message, created_at")
+      .eq("cat_id", catId)
+      .order("created_at", { ascending: false })
+  );
+  return rows.map(toFollowup);
+}
+
+export async function getFollowup(id: string): Promise<Followup | null> {
+  const row = check<FollowupRow | null>(
+    await supabase.from("followups").select("id, cat_id, user_id, photo_url, message, created_at").eq("id", id).maybeSingle()
+  );
+  return row ? toFollowup(row) : null;
+}
+
+export async function addFollowup(userId: string, catId: string, localUri: string, message: string): Promise<void> {
+  const photoUrl = await uploadPhoto(userId, localUri);
+  check(await supabase.from("followups").insert({ cat_id: catId, user_id: userId, photo_url: photoUrl, message: message.trim() }));
 }
