@@ -21,8 +21,6 @@ jobs:
       run:
         working-directory: michicare
     env:
-      # La app se sirve en https://<usuario>.github.io/MichiCare/
-      EXPO_BASE_URL: /${{ github.event.repository.name }}
       # Claves públicas de Supabase (la publishable key está pensada para estar en el cliente).
       EXPO_PUBLIC_SUPABASE_URL: https://gmzdeyecuhchuzosljcu.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_9et_F5nrSe8HTQ6VZ_FgPQ_TTUhvxRB
@@ -33,6 +31,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: michicare/package-lock.json
+      # Si el repo se llama <algo>.github.io (ej: michicare.github.io) la app va en la raíz;
+      # si no, en /<nombre-del-repo>/ (ej: usuario.github.io/MichiCare/).
+      - name: Calcular la ruta base
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          if [[ "$REPO" == *.github.io ]]; then echo "EXPO_BASE_URL=" >> "$GITHUB_ENV"; else echo "EXPO_BASE_URL=/$REPO" >> "$GITHUB_ENV"; fi
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build:web

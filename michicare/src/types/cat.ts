@@ -3,7 +3,7 @@ export type CatStatus = "disponible" | "en_proceso" | "en_transito" | "adoptado"
 export type LookingFor = "adopcion" | "transito" | "ambos";
 export type Sex = "macho" | "hembra";
 
-export type ShelterInfo = { id: string; displayName: string; city: string | null };
+export type ShelterInfo = { id: string; displayName: string; city: string | null; verified?: boolean };
 
 export type Cat = {
   id: string;
@@ -42,6 +42,8 @@ export type Profile = {
   shelterNeeds: string | null;
   donationAlias: string | null;
   adoptionCommitments: string | null;
+  verified: boolean;
+  isAdmin: boolean;
 };
 
 export type NotificationKind =
@@ -50,7 +52,19 @@ export type NotificationKind =
   | "request_rejected"
   | "health_reminder"
   | "followup_request"
-  | "followup_new";
+  | "followup_new"
+  | "shelter_verified"
+  | "admin_new_shelter"
+  | "admin_new_report";
+
+export type ReportReason = "venta" | "falso" | "maltrato" | "spam" | "otro";
+export const REPORT_REASON: Record<ReportReason, string> = {
+  venta: "Venden o cobran por el animal",
+  falso: "Información falsa o engañosa",
+  maltrato: "Posible maltrato o descuido",
+  spam: "Spam o publicación que no es de un michi",
+  otro: "Otro motivo",
+};
 
 export type HealthKind = "vacuna" | "desparasitacion" | "castracion" | "control" | "otro";
 

@@ -147,6 +147,19 @@ export default function ShelterPanel() {
         )}
       </View>
 
+      {!profile!.verified ? (
+        <View style={styles.reviewBanner}>
+          <Icon name="hourglass-outline" size={20} color="#8A5A0B" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.reviewTitle}>Tu refugio está en revisión</Text>
+            <Text style={styles.reviewText}>
+              Ya podés cargar tus michis. Se van a ver en MichiCare cuando aprobemos tu refugio (suele tardar menos de 48
+              horas). Te avisamos por la 🔔.
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
       {/* Accesos rápidos */}
       <View style={styles.actions}>
         {actions.map((a) => (
@@ -297,6 +310,20 @@ const styles = StyleSheet.create({
   name: { color: palette.crema, fontSize: 26, fontFamily: fonts.title, marginTop: 12 },
   summary: { color: palette.crema, fontSize: 17, marginTop: 4, fontFamily: fonts.medium, lineHeight: 26 },
   summaryTag: { backgroundColor: palette.miel, color: palette.cacao, fontFamily: fonts.title, borderRadius: 6 },
+  reviewBanner: {
+    flexDirection: "row",
+    gap: 10,
+    marginHorizontal: 14,
+    marginTop: -40,
+    marginBottom: 50,
+    backgroundColor: palette.mielLight,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: palette.miel,
+    padding: 14,
+  },
+  reviewTitle: { fontFamily: fonts.title, fontSize: 15, color: palette.cacao },
+  reviewText: { color: palette.cacao, fontSize: 13, lineHeight: 18, marginTop: 2 },
   actions: {
     flexDirection: "row",
     marginHorizontal: 14,

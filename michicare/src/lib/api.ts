@@ -2,6 +2,7 @@ import { Image } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import { supabase } from "./supabase";
 import {
+  ReportReason,
   Followup,
   HealthKind,
   HealthRecord,
@@ -41,7 +42,7 @@ type CatRow = {
   created_at: string;
   adopter_id?: string | null;
   adopted_at?: string | null;
-  shelter?: { id: string; display_name: string; city: string | null } | null;
+  shelter?: { id: string; display_name: string; city: string | null; verified?: boolean } | null;
 };
 
 function toCat(r: CatRow): Cat {
@@ -49,7 +50,7 @@ function toCat(r: CatRow): Cat {
     id: r.id,
     shelterId: r.shelter_id,
     shelter: r.shelter
-      ? { id: r.shelter.id, displayName: r.shelter.display_name, city: r.shelter.city }
+      ? { id: r.shelter.id, displayName: r.shelter.display_name, city: r.shelter.city, verified: r.shelter.verified }
       : undefined,
     name: r.name,
     photos: r.photos ?? [],
@@ -160,7 +161,7 @@ export async function listPublicCats(): Promise<Cat[]> {
   const rows = check<CatRow[]>(
     await supabase
       .from("cats")
-      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city, verified)`)
       .neq("status", "adoptado")
   );
   return rows.map(toCat);
@@ -170,7 +171,7 @@ export async function getCat(id: string): Promise<Cat | null> {
   const row = check<CatRow | null>(
     await supabase
       .from("cats")
-      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city, verified)`)
       .eq("id", id)
       .maybeSingle()
   );
@@ -425,6 +426,7 @@ export type PublicShelter = {
   needs: string | null;
   donationAlias: string | null;
   commitments: string | null;
+  verified: boolean;
 };
 
 export async function getShelter(id: string): Promise<PublicShelter | null> {
@@ -437,11 +439,12 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     shelter_needs: string | null;
     donation_alias: string | null;
     adoption_commitments: string | null;
+    verified: boolean;
   };
   const row = check<Row | null>(
     await supabase
       .from("profiles")
-      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments")
+      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments, verified")
       .eq("id", id)
       .maybeSingle()
   );
@@ -454,6 +457,7 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     needs: row.shelter_needs,
     donationAlias: row.donation_alias,
     commitments: row.adoption_commitments,
+    verified: row.verified,
   };
 }
 
@@ -480,7 +484,7 @@ export async function listMyAdoptedCats(userId: string): Promise<Cat[]> {
   const rows = check<CatRow[]>(
     await supabase
       .from("cats")
-      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city, verified)`)
       .eq("adopter_id", userId)
       .eq("status", "adoptado")
       .order("adopted_at", { ascending: false })
@@ -635,4 +639,114 @@ export async function deleteMyAccount(userId: string): Promise<void> {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw new Error(error.message);
   await supabase.auth.signOut();
+}
+
+// ───────────── Denuncias y administración ─────────────
+
+export async function reportContent(target: { catId?: string; shelterId?: string }, reason: ReportReason, details: string): Promise<void> {
+  check(
+    await supabase.from("reports").insert({
+      cat_id: target.catId ?? null,
+      shelter_id: target.shelterId ?? null,
+      reason,
+      details: details.trim().slice(0, 1000),
+    })
+  );
+}
+
+export type AdminShelter = {
+  id: string;
+  displayName: string;
+  city: string | null;
+  description: string | null;
+  verified: boolean;
+  phone: string | null;
+  instagram: string | null;
+  email: string | null;
+  createdAt: number;
+  cats: number;
+  openReports: number;
+};
+
+export async function adminShelters(): Promise<AdminShelter[]> {
+  type Row = {
+    id: string;
+    display_name: string;
+    city: string | null;
+    shelter_description: string | null;
+    verified: boolean;
+    phone: string | null;
+    instagram: string | null;
+    email: string | null;
+    created_at: string;
+    cats: number;
+    open_reports: number;
+  };
+  const rows = check<Row[]>(await supabase.rpc("admin_shelters"));
+  return rows.map((r) => ({
+    id: r.id,
+    displayName: r.display_name,
+    city: r.city,
+    description: r.shelter_description,
+    verified: r.verified,
+    phone: r.phone,
+    instagram: r.instagram,
+    email: r.email,
+    createdAt: new Date(r.created_at).getTime(),
+    cats: Number(r.cats),
+    openReports: Number(r.open_reports),
+  }));
+}
+
+export async function adminSetVerified(shelterId: string, verified: boolean): Promise<void> {
+  check(await supabase.rpc("admin_set_verified", { p_shelter: shelterId, p_verified: verified }));
+}
+
+export type AdminReport = {
+  id: string;
+  reason: ReportReason;
+  details: string;
+  status: "abierta" | "resuelta" | "descartada";
+  createdAt: number;
+  catId: string | null;
+  catName: string | null;
+  shelterId: string | null;
+  shelterName: string | null;
+};
+
+export async function adminReports(): Promise<AdminReport[]> {
+  type Row = {
+    id: string;
+    reason: ReportReason;
+    details: string;
+    status: AdminReport["status"];
+    created_at: string;
+    cat_id: string | null;
+    shelter_id: string | null;
+    cat?: { name: string; shelter_id: string; shelter?: { display_name: string } | null } | null;
+    shelter?: { display_name: string } | null;
+  };
+  const rows = check<Row[]>(
+    await supabase
+      .from("reports")
+      .select(
+        "id, reason, details, status, created_at, cat_id, shelter_id, cat:cats(name, shelter_id, shelter:profiles!cats_shelter_id_fkey(display_name)), shelter:profiles!reports_shelter_id_fkey(display_name)"
+      )
+      .order("created_at", { ascending: false })
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    reason: r.reason,
+    details: r.details,
+    status: r.status,
+    createdAt: new Date(r.created_at).getTime(),
+    catId: r.cat_id,
+    catName: r.cat?.name ?? null,
+    shelterId: r.shelter_id ?? r.cat?.shelter_id ?? null,
+    shelterName: r.shelter?.display_name ?? r.cat?.shelter?.display_name ?? null,
+  }));
+}
+
+export async function adminResolveReport(id: string, status: "resuelta" | "descartada"): Promise<void> {
+  check(await supabase.from("reports").update({ status, resolved_at: new Date().toISOString() }).eq("id", id));
 }

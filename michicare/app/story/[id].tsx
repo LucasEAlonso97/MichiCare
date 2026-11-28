@@ -5,10 +5,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { fonts, colorsTheme } from "../../src/themes/colors";
 import { getCat, getFollowup } from "../../src/lib/api";
+import { appBaseUrl } from "../../src/lib/links";
 import { useLoad } from "../../src/lib/useLoad";
 import { renderStory, shareOrDownload, storySupported } from "../../src/lib/story";
 
-const APP_URL = "https://lucasealonso97.github.io/MichiCare/";
+
 
 export default function StoryScreen() {
   const { id, followup: followupId } = useLocalSearchParams<{ id: string; followup?: string }>();
@@ -34,7 +35,7 @@ export default function StoryScreen() {
         : fu
           ? { photoUrl: fu.photoUrl, message: fu.message, daysHome: 0 }
           : undefined;
-    renderStory(cat, APP_URL, followup)
+    renderStory(cat, appBaseUrl(), followup)
       .then((b) => {
         if (!alive) return;
         url = URL.createObjectURL(b);
