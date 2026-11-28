@@ -7,16 +7,17 @@ import { RequestStatusBadge } from "../../../src/components/Badges";
 import { colorsTheme } from "../../../src/themes/colors";
 import { REQUEST_TYPE_LABEL, RequestType } from "../../../src/types/cat";
 import { useAuth } from "../../../src/lib/auth";
-import { getCat, listMyRequests } from "../../../src/lib/api";
+import { getCat, listFavoriteIds, listMyRequests, setFavorite } from "../../../src/lib/api";
+import { FavoriteButton } from "../../../src/components/FavoriteButton";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
 
 export default function UserCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
-  const { data, loading, error, reload } = useLoad(async () => {
-    const [cat, mine] = await Promise.all([getCat(id), listMyRequests(profile!.id)]);
-    return { cat, myRequests: mine.filter((r) => r.catId === id) };
+  const { data, loading, error, reload, setData } = useLoad(async () => {
+    const [cat, mine, favs] = await Promise.all([getCat(id), listMyRequests(profile!.id), listFavoriteIds()]);
+    return { cat, myRequests: mine.filter((r) => r.catId === id), fav: favs.has(id) };
   }, [id, profile?.id]);
 
   if (loading) return <Loading />;
@@ -40,7 +41,23 @@ export default function UserCatDetail() {
         <CatPhotos photos={cat.photos} />
 
         <View style={styles.content}>
-          <CatHeader cat={cat} />
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <CatHeader cat={cat} />
+            </View>
+            <FavoriteButton
+              active={data!.fav}
+              onPress={async () => {
+                const on = !data!.fav;
+                setData({ ...data!, fav: on });
+                try {
+                  await setFavorite(profile!.id, cat.id, on);
+                } catch {
+                  setData({ ...data!, fav: !on });
+                }
+              }}
+            />
+          </View>
           <ShareStoryButton catId={cat.id} compact />
           {cat.status === "en_proceso" && (
             <Text style={styles.note}>Este gatito ya tiene una solicitud en proceso, pero podés postularte igual.</Text>

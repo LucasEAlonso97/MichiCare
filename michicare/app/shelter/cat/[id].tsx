@@ -48,7 +48,7 @@ export default function ShelterCatDetail() {
 
         <View style={styles.content}>
           <CatHeader cat={{ ...cat, shelter: undefined }} />
-          <ShareStoryButton catId={cat.id} />
+          <ShareStoryButton catId={cat.id} adopted={cat.status === "adoptado"} />
 
           <Text style={catInfoStyles.section}>Estado</Text>
           <View style={styles.statusRow}>

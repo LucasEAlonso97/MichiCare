@@ -30,7 +30,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 async function fetchProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, display_name, city, shelter_description")
+    .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias")
     .eq("id", userId)
     .single();
   if (error) throw error;
@@ -40,6 +40,8 @@ async function fetchProfile(userId: string): Promise<Profile> {
     displayName: data.display_name,
     city: data.city,
     shelterDescription: data.shelter_description,
+    shelterNeeds: data.shelter_needs,
+    donationAlias: data.donation_alias,
   };
 }
 

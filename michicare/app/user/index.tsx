@@ -1,14 +1,26 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatCard } from "../../src/components/CatCard";
+import { FadeIn } from "../../src/components/FadeIn";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme } from "../../src/themes/colors";
 import { Cat, sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { HeaderActions } from "../../src/components/HeaderActions";
-import { listPublicCats } from "../../src/lib/api";
+import {
+  listFavoriteIds,
+  listPublicCats,
+  setFavorite,
+} from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 
 type Seeking = "todos" | "adopcion" | "transito";
@@ -25,41 +37,69 @@ const LIVING: [Living, string][] = [
 export default function UserHome() {
   const { profile } = useAuth();
   const { data, error, loading, reload } = useLoad(listPublicCats, []);
+  const { data: favs, setData: setFavs } = useLoad(listFavoriteIds, []);
+  const [onlyFavs, setOnlyFavs] = useState(false);
+  const toggleFav = async (catId: string) => {
+    const on = !favs?.has(catId);
+    const next = new Set(favs ?? []);
+    if (on) next.add(catId);
+    else next.delete(catId);
+    setFavs(next); // optimista
+    try {
+      await setFavorite(profile!.id, catId, on);
+    } catch {
+      setFavs(favs);
+    }
+  };
   const [seeking, setSeeking] = useState<Seeking>("todos");
   const [city, setCity] = useState<string | null>(null);
   const [living, setLiving] = useState<Living[]>([]);
 
   const cities = useMemo(() => {
     const set = new Set<string>();
-    (data ?? []).forEach((c) => c.shelter?.city && set.add(c.shelter.city.trim()));
+    (data ?? []).forEach(
+      (c) => c.shelter?.city && set.add(c.shelter.city.trim()),
+    );
     return [...set].sort((a, b) => a.localeCompare(b, "es"));
   }, [data]);
 
   const visible = useMemo(() => {
     const matches = (c: Cat) =>
-      (seeking === "todos" || c.lookingFor === seeking || c.lookingFor === "ambos") &&
+      (seeking === "todos" ||
+        c.lookingFor === seeking ||
+        c.lookingFor === "ambos") &&
       (!city || c.shelter?.city?.trim() === city) &&
-      living.every((l) => c[l]);
+      living.every((l) => c[l]) &&
+      (!onlyFavs || !!favs?.has(c.id));
     return sortByPriority((data ?? []).filter(matches));
-  }, [data, seeking, city, living]);
+  }, [data, seeking, city, living, onlyFavs, favs]);
 
   if (loading) return <Loading text="Buscando michis..." />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
 
   const toggleLiving = (l: Living) =>
-    setLiving((prev) => (prev.includes(l) ? prev.filter((x) => x !== l) : [...prev, l]));
+    setLiving((prev) =>
+      prev.includes(l) ? prev.filter((x) => x !== l) : [...prev, l],
+    );
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Hola{profile?.displayName ? `, ${profile.displayName}` : ""} 👋</Text>
-          <Text style={styles.subtitle}>Primero, los que más necesitan un hogar</Text>
+          <Text style={styles.title}>
+            Hola{profile?.displayName ? `, ${profile.displayName}` : ""} 👋
+          </Text>
+          <Text style={styles.subtitle}>
+            Primero, los que más necesitan un hogar
+          </Text>
         </View>
         <HeaderActions />
       </View>
 
-      <Pressable style={styles.myRequests} onPress={() => router.push("/user/requests")}>
+      <Pressable
+        style={styles.myRequests}
+        onPress={() => router.push("/user/requests")}
+      >
         <Text style={styles.myRequestsText}>📨 Mis solicitudes</Text>
         <Text style={styles.link}>Ver ›</Text>
       </Pressable>
@@ -73,24 +113,64 @@ export default function UserHome() {
             ["transito", "Tránsito"],
           ] as [Seeking, string][]
         ).map(([k, label]) => (
-          <Pressable key={k} onPress={() => setSeeking(k)} style={[styles.segment, seeking === k && styles.segmentActive]}>
-            <Text style={[styles.segmentText, seeking === k && styles.segmentTextActive]}>{label}</Text>
+          <Pressable
+            key={k}
+            onPress={() => setSeeking(k)}
+            style={[styles.segment, seeking === k && styles.segmentActive]}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                seeking === k && styles.segmentTextActive,
+              ]}
+            >
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>
 
       {cities.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
-          <Chip label="📍 Todas las zonas" active={!city} onPress={() => setCity(null)} />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+          contentContainerStyle={styles.chips}
+        >
+          <Chip
+            label="📍 Todas las zonas"
+            active={!city}
+            onPress={() => setCity(null)}
+          />
           {cities.map((c) => (
-            <Chip key={c} label={c} active={city === c} onPress={() => setCity(city === c ? null : c)} />
+            <Chip
+              key={c}
+              label={c}
+              active={city === c}
+              onPress={() => setCity(city === c ? null : c)}
+            />
           ))}
         </ScrollView>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chips}
+      >
+        <Chip
+          label={`❤️ Favoritos${favs?.size ? ` (${favs.size})` : ""}`}
+          active={onlyFavs}
+          onPress={() => setOnlyFavs(!onlyFavs)}
+        />
         {LIVING.map(([l, label]) => (
-          <Chip key={l} label={label} active={living.includes(l)} onPress={() => toggleLiving(l)} />
+          <Chip
+            key={l}
+            label={label}
+            active={living.includes(l)}
+            onPress={() => toggleLiving(l)}
+          />
         ))}
       </ScrollView>
 
@@ -100,10 +180,23 @@ export default function UserHome() {
         contentContainerStyle={{ gap: 14, paddingBottom: 40 }}
         onRefresh={reload}
         refreshing={false}
-        renderItem={({ item }) => <CatCard cat={item} onPress={() => router.push(`/user/cat/${item.id}`)} />}
+        renderItem={({ item, index }) => (
+          <FadeIn index={index}>
+            <CatCard
+              cat={item}
+              favorite={!!favs?.has(item.id)}
+              onToggleFavorite={() => toggleFav(item.id)}
+              onPress={() => router.push(`/user/cat/${item.id}`)}
+            />
+          </FadeIn>
+        )}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {data?.length ? "Ningún gatito coincide con los filtros." : "Todavía no hay gatitos publicados."}
+            {onlyFavs
+              ? "Todavía no guardaste favoritos. Tocá 🤍 en un michi."
+              : data?.length
+                ? "Ningún gatito coincide con los filtros."
+                : "Todavía no hay gatitos publicados."}
           </Text>
         }
       />
@@ -111,17 +204,39 @@ export default function UserHome() {
   );
 }
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function Chip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colorsTheme.bg, paddingHorizontal: 16 },
-  header: { flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 8 },
+  container: {
+    flex: 1,
+    backgroundColor: colorsTheme.bg,
+    paddingHorizontal: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    gap: 8,
+  },
   title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
   subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
@@ -136,8 +251,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   myRequestsText: { fontWeight: "800", color: colorsTheme.text },
-  segmented: { flexDirection: "row", backgroundColor: colorsTheme.tabBg, borderRadius: 12, padding: 4, marginBottom: 8 },
-  segment: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: "center" },
+  segmented: {
+    flexDirection: "row",
+    backgroundColor: colorsTheme.tabBg,
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 8,
+  },
+  segment: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 10,
+    alignItems: "center",
+  },
   segmentActive: { backgroundColor: colorsTheme.primary },
   segmentText: { fontWeight: "700", color: colorsTheme.tabText, fontSize: 13 },
   segmentTextActive: { color: "#fff" },
@@ -151,7 +277,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipActive: { backgroundColor: colorsTheme.primaryLight, borderColor: colorsTheme.primary },
+  chipActive: {
+    backgroundColor: colorsTheme.primaryLight,
+    borderColor: colorsTheme.primary,
+  },
   chipText: { fontSize: 12, color: colorsTheme.tabText, fontWeight: "600" },
   chipTextActive: { color: colorsTheme.primary, fontWeight: "800" },
   empty: { textAlign: "center", color: colorsTheme.muted, marginTop: 24 },
