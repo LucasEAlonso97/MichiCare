@@ -1,27 +1,60 @@
+// Paleta "Hogar cálido": terracota, crema, salvia, miel y cacao.
+// Cálida y cercana: que refugios y adoptantes se sientan en casa.
+
+export const palette = {
+  terracota: "#D9764A",
+  terracotaDark: "#B85A30",
+  terracotaLight: "#FFE9D6",
+  crema: "#FFF7EE",
+  salvia: "#7A9E7E",
+  salviaDark: "#4F7354",
+  salviaLight: "#E5EFE3",
+  miel: "#F2B84B",
+  mielLight: "#FDF0D3",
+  cacao: "#3D2C29",
+  cacaoSoft: "#7A5A4F",
+  arena: "#F0DCCB",
+  rosa: "#F2A6A0",
+} as const;
+
 export const colorsTheme = {
-  bg: "#F8FAFC",
-  text: "#2F3433",
-  muted: "#6B7280",
+  bg: palette.crema,
+  text: palette.cacao,
+  muted: palette.cacaoSoft,
   card: "#FFFFFF",
-  border: "#E5E7EB",
-  tabBg: "#F1F5F9",
-  tabText: "#334155",
-  primary: "#3A5A78",
-  primaryLight: "#EAF1F7",
-  error: "#EF4444",
-  inputText: "#0F172A",
-  placeholder: "#94A3B8",
+  border: palette.arena,
+  tabBg: "#F7E8DA",
+  tabText: "#5C433C",
+  primary: palette.terracota,
+  primaryDark: palette.terracotaDark,
+  primaryLight: palette.terracotaLight,
+  accent: palette.salvia,
+  accentLight: palette.salviaLight,
+  highlight: palette.miel,
+  error: "#C2412D",
+  errorBg: "#FCE4DE",
+  success: palette.salviaDark,
+  successBg: palette.salviaLight,
+  inputText: palette.cacao,
+  placeholder: "#B39A8E",
+  webOuter: "#F3E3D3",
 };
 
 export const urgencyColors = {
-  alta: { bg: "#FEE2E2", fg: "#B91C1C" },
-  media: { bg: "#FEF3C7", fg: "#92400E" },
-  baja: { bg: "#E0F2FE", fg: "#075985" },
+  alta: { bg: palette.terracota, fg: "#FFFFFF" },
+  media: { bg: palette.mielLight, fg: "#8A5A0B" },
+  baja: { bg: palette.salviaLight, fg: palette.salviaDark },
 } as const;
 
 export const statusColors = {
-  disponible: { bg: "#DCFCE7", fg: "#166534" },
-  en_proceso: { bg: "#EDE9FE", fg: "#5B21B6" },
-  en_transito: { bg: "#FFEDD5", fg: "#9A3412" },
-  adoptado: { bg: "#F1F5F9", fg: "#334155" },
+  disponible: { bg: palette.salviaLight, fg: palette.salviaDark },
+  en_proceso: { bg: palette.mielLight, fg: "#8A5A0B" },
+  en_transito: { bg: palette.terracotaLight, fg: palette.terracotaDark },
+  adoptado: { bg: "#EFE6DF", fg: "#6B5750" },
+} as const;
+
+export const requestColors = {
+  pendiente: { bg: palette.mielLight, fg: "#8A5A0B" },
+  aceptada: { bg: palette.salviaLight, fg: palette.salviaDark },
+  rechazada: { bg: "#EFE6DF", fg: "#6B5750" },
 } as const;

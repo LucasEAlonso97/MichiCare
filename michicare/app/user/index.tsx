@@ -97,7 +97,7 @@ export default function UserHome() {
       <FlatList
         data={visible}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ gap: 10, paddingBottom: 40 }}
+        contentContainerStyle={{ gap: 14, paddingBottom: 40 }}
         onRefresh={reload}
         refreshing={false}
         renderItem={({ item }) => <CatCard cat={item} onPress={() => router.push(`/user/cat/${item.id}`)} />}

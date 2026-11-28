@@ -9,6 +9,7 @@ import { REQUEST_TYPE_LABEL, RequestType } from "../../../src/types/cat";
 import { useAuth } from "../../../src/lib/auth";
 import { getCat, listMyRequests } from "../../../src/lib/api";
 import { useLoad } from "../../../src/lib/useLoad";
+import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
 
 export default function UserCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +41,7 @@ export default function UserCatDetail() {
 
         <View style={styles.content}>
           <CatHeader cat={cat} />
+          <ShareStoryButton catId={cat.id} compact />
           {cat.status === "en_proceso" && (
             <Text style={styles.note}>Este gatito ya tiene una solicitud en proceso, pero podés postularte igual.</Text>
           )}
@@ -78,7 +80,7 @@ const styles = StyleSheet.create({
   topBar: { padding: 16 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   content: { padding: 16, gap: 6 },
-  note: { backgroundColor: "#EDE9FE", color: "#5B21B6", padding: 10, borderRadius: 10, fontSize: 12 },
+  note: { backgroundColor: colorsTheme.highlight + "33", color: "#8A5A0B", padding: 10, borderRadius: 10, fontSize: 12 },
   ctaBox: { marginTop: 24, gap: 10 },
   sentRow: {
     flexDirection: "row",
