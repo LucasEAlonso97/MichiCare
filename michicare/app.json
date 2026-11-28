@@ -29,8 +29,8 @@
       "bundler": "metro",
       "name": "MichiCare",
       "shortName": "MichiCare",
-      "themeColor": "#3A5A78",
-      "backgroundColor": "#F8FAFC",
+      "themeColor": "#D9764A",
+      "backgroundColor": "#FFF7EE",
       "lang": "es"
     },
     "plugins": [

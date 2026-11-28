@@ -181,6 +181,6 @@ const styles = StyleSheet.create({
     borderColor: colorsTheme.border,
     gap: 12,
   },
-  ok: { color: "#166534", fontWeight: "700" },
+  ok: { color: colorsTheme.success, fontWeight: "700" },
   logout: { color: colorsTheme.error, fontWeight: "700", textAlign: "center" },
 });
