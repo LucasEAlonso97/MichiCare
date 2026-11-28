@@ -184,13 +184,13 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   if (adopted) {
     ctx.save();
     ctx.translate(890, headY);
-    ctx.rotate(0.06);
+
     pill(ctx, `🎉 ADOPTAD${o}`, 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
     ctx.restore();
   } else if (cat.urgency === "alta") {
     ctx.save();
     ctx.translate(900, headY);
-    ctx.rotate(0.06);
+
     pill(ctx, "🔥 URGENTE", 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
     ctx.restore();
   }
@@ -202,7 +202,7 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   const py = 320;
   ctx.save();
   ctx.translate(STORY_W / 2, py + ph / 2);
-  ctx.rotate(-0.045);
+
   ctx.translate(-STORY_W / 2, -(py + ph / 2));
   ctx.shadowColor = "rgba(61, 44, 41, 0.35)";
   ctx.shadowBlur = 40;
@@ -299,7 +299,7 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   const ctaY = Math.max(chipY + 30, 1560);
   ctx.save();
   ctx.translate(STORY_W / 2, ctaY + 50);
-  ctx.rotate(-0.02);
+
   pill(ctx, adopted ? "¡Gracias por difundir! 🧡" : storyCta(cat), 0, -50, { bg: palette.cacao, fg: palette.crema, size: 54, padX: 54, h: 108, weight: 700 });
   ctx.restore();
 
