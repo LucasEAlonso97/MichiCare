@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "michicare",
+    "name": "MichiCare",
     "slug": "michicare",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,7 +24,14 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./src/assets/favicon.png"
+      "favicon": "./public/icons/favicon-48.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "MichiCare",
+      "shortName": "MichiCare",
+      "themeColor": "#3A5A78",
+      "backgroundColor": "#F8FAFC",
+      "lang": "es"
     },
     "plugins": [
       "expo-router"
