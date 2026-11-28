@@ -41,6 +41,7 @@ export type Profile = {
   shelterDescription: string | null;
   shelterNeeds: string | null;
   donationAlias: string | null;
+  adoptionCommitments: string | null;
 };
 
 export type NotificationKind =
@@ -106,6 +107,7 @@ export type AdoptionRequest = {
   housing: Housing;
   hasOtherPets: boolean;
   message: string;
+  commitments: string[];
   createdAt: number;
   cat?: { id: string; name: string; photos: string[]; shelterId: string; shelterName?: string };
   applicant?: { displayName: string; city: string | null };

@@ -12,10 +12,10 @@ export const storySupported = Platform.OS === "web" && typeof document !== "unde
 
 const FONT = "Fredoka";
 const FALLBACK = "'Trebuchet MS', system-ui, sans-serif";
-const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}, ${FALLBACK}`;
+export const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}, ${FALLBACK}`;
 
 let fontReady: Promise<void> | null = null;
-function loadFont(): Promise<void> {
+export function loadFont(): Promise<void> {
   if (fontReady) return fontReady;
   fontReady = new Promise<void>((resolve) => {
     if (!document.getElementById("fredoka-font")) {
@@ -36,7 +36,7 @@ function loadFont(): Promise<void> {
   return fontReady;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new window.Image();
     img.crossOrigin = "anonymous";
@@ -57,7 +57,7 @@ function seeded(seedText: string) {
   };
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -86,7 +86,7 @@ function drawPaw(ctx: CanvasRenderingContext2D, x: number, y: number, s: number,
   ctx.restore();
 }
 
-function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+export function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
   const scale = Math.max(w / img.width, h / img.height);
   const sw = w / scale;
   const sh = h / scale;
@@ -114,7 +114,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-function pill(
+export function pill(
   ctx: CanvasRenderingContext2D,
   text: string,
   cx: number,

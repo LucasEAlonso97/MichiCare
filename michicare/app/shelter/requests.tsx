@@ -24,6 +24,7 @@ export default function ShelterRequests() {
   const [tab, setTab] = useState<Tab>("pendiente");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [openCommit, setOpenCommit] = useState<string | null>(null);
 
   const visible = useMemo(
     () =>
@@ -115,6 +116,20 @@ export default function ShelterRequests() {
                 {r.hasOtherPets ? "tiene otros animales" : "no tiene otros animales"}
               </Text>
               {r.message ? <Text style={styles.message}>“{r.message}”</Text> : null}
+              {r.commitments.length ? (
+                <Pressable onPress={() => setOpenCommit(openCommit === r.id ? null : r.id)}>
+                  <Text style={styles.commitSummary}>
+                    🤝 Aceptó el compromiso ({r.commitments.length} puntos) {openCommit === r.id ? "▴" : "▾"}
+                  </Text>
+                  {openCommit === r.id
+                    ? r.commitments.map((c) => (
+                        <Text key={c} style={styles.commitItem}>
+                          ✓ {c}
+                        </Text>
+                      ))
+                    : null}
+                </Pressable>
+              ) : null}
               {contact ? <ContactLinks contact={contact} /> : null}
 
               {r.status === "pendiente" && (
@@ -175,6 +190,8 @@ const styles = StyleSheet.create({
   muted: { color: colorsTheme.muted, fontSize: 12 },
   applicant: { fontWeight: "700", color: colorsTheme.text, marginTop: 4 },
   message: { color: colorsTheme.text, fontStyle: "italic" },
+  commitSummary: { color: colorsTheme.success, fontWeight: "800", fontSize: 13 },
+  commitItem: { color: colorsTheme.text, fontSize: 12, marginTop: 3, marginLeft: 6 },
   actions: { flexDirection: "row", gap: 8, marginTop: 6 },
   btn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center" },
   reject: { borderWidth: 1, borderColor: colorsTheme.border },
