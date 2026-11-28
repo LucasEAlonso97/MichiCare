@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { authRedirectUrl, supabase } from "./supabase";
 import { Profile, UserRole } from "../types/cat";
 
 export type SignUpData = {
@@ -105,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: d.email.trim(),
         password: d.password,
         options: {
+          emailRedirectTo: authRedirectUrl(),
           data: {
             role: d.role,
             display_name: d.displayName.trim(),
