@@ -58,6 +58,11 @@ export default function ShelterPanel() {
         <HeaderActions />
       </View>
 
+      <Pressable style={styles.publicBtn} onPress={() => router.push(`/refugio/${shelterId}`)}>
+        <Text style={styles.publicText}>🏠 Ver mi página pública</Text>
+        <Text style={styles.link}>›</Text>
+      </Pressable>
+
       <Pressable style={styles.requestsBtn} onPress={() => router.push("/shelter/requests")}>
         <Text style={styles.requestsText}>📨 Solicitudes</Text>
         {pending > 0 ? (
@@ -132,6 +137,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
   subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
+  publicBtn: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colorsTheme.primaryLight,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+  },
+  publicText: { fontWeight: "800", color: colorsTheme.primaryDark },
   requestsBtn: {
     flexDirection: "row",
     justifyContent: "space-between",
