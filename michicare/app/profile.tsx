@@ -4,7 +4,7 @@ import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
 import { FormField, formStyles } from "../src/components/FormField";
-import { fonts, colorsTheme } from "../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../src/themes/colors";
 import { useAuth } from "../src/lib/auth";
 import { deleteMyAccount, getMyContact, updateMyProfile } from "../src/lib/api";
 import { Icon } from "../src/components/Icon";
@@ -88,6 +88,12 @@ export default function ProfileScreen() {
             <Text style={styles.link}>‹ Volver</Text>
           </Pressable>
           <Text style={styles.title}>Mi perfil</Text>
+          {profile.isAdmin ? (
+            <Pressable style={styles.adminBtn} onPress={() => router.push("/admin")}>
+              <Icon name="shield-half-outline" size={18} color="#fff" />
+              <Text style={styles.adminText}>Panel de administración</Text>
+            </Pressable>
+          ) : null}
           <Text style={styles.muted}>
             {isShelter ? "Cuenta de refugio" : "Cuenta de adoptante / tránsito"} · {session?.user.email}
           </Text>
@@ -323,6 +329,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   ok: { color: colorsTheme.success, fontWeight: "700" },
+  adminBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: palette.cacao, borderRadius: 14, paddingVertical: 12, marginTop: 6 },
+  adminText: { color: "#fff", fontWeight: "800" },
   legalRow: { gap: 6, alignItems: "center" },
   legalLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
   legalText: { color: colorsTheme.muted, fontSize: 13, textDecorationLine: "underline" },

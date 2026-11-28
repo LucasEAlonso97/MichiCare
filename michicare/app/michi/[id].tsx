@@ -7,6 +7,7 @@ import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { useAuth } from "../../src/lib/auth";
 import { getCat } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
+import { ReportLink } from "../../src/components/ReportLink";
 
 /** Ficha pública de un michi: se abre desde el QR de la tarjeta o un link, sin necesidad de cuenta. */
 export default function PublicMichi() {
@@ -80,6 +81,7 @@ export default function PublicMichi() {
             </Pressable>
           )}
         </View>
+        {!(cat.shelterId === profile?.id) ? <ReportLink catId={cat.id} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

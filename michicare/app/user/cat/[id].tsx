@@ -11,6 +11,7 @@ import { getCat, listFavoriteIds, listMyRequests, setFavorite } from "../../../s
 import { FavoriteButton } from "../../../src/components/FavoriteButton";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
+import { ReportLink } from "../../../src/components/ReportLink";
 
 export default function UserCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -87,6 +88,7 @@ export default function UserCatDetail() {
               ))}
           </View>
         </View>
+        {!(cat.shelterId === profile?.id) ? <ReportLink catId={cat.id} /> : null}
       </ScrollView>
     </SafeAreaView>
   );
