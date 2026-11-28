@@ -94,6 +94,13 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Fotos livianas**: se achican a 1280 px y se comprimen antes de subir.
 - [x] **"Marcar como adoptado"** desde la solicitud aceptada (se registra a esa persona como adoptante).
 
+### Listo para lanzar
+- [x] **Inicio del adoptante renovado** (mismo estilo que el panel del refugio): encabezado, accesos rápidos,
+      "Novedades" (solicitudes aceptadas, vacunas de sus michis, solicitudes pendientes) y filtros.
+- [x] **Términos y Política de privacidad** (`/terminos`, `/privacidad`), aceptación obligatoria al registrarse
+      (se guarda `profiles.terms_accepted_at`). ⚠️ Completar responsable y mail en `src/legal/info.ts` y revisar con abogado/a.
+- [x] **Eliminar mi cuenta** desde Mi perfil: borra fotos del Storage y la cuenta con todos sus datos.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo

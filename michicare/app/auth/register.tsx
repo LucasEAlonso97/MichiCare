@@ -18,6 +18,7 @@ export default function Register() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   const isShelter = role === "shelter";
 
@@ -26,6 +27,7 @@ export default function Register() {
     if (!displayName.trim() || !city.trim() || !phone.trim() || !email.trim() || !password)
       return setError("Completá todos los campos obligatorios (*)");
     if (password.length < 6) return setError("La contraseña debe tener al menos 6 caracteres");
+    if (!accepted) return setError("Para crear tu cuenta tenés que aceptar los términos y la política de privacidad");
 
     setBusy(true);
     try {
@@ -132,6 +134,28 @@ export default function Register() {
             autoComplete="new-password"
           />
 
+          <Pressable
+            onPress={() => setAccepted(!accepted)}
+            style={styles.termsRow}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: accepted }}
+          >
+            <View style={[styles.checkbox, accepted && styles.checkboxOn]}>
+              {accepted ? <Text style={styles.checkmark}>✓</Text> : null}
+            </View>
+            <Text style={styles.termsText}>
+              Soy mayor de 18 años y acepto los{" "}
+              <Text style={styles.termsLink} onPress={() => router.push("/terminos")}>
+                términos y condiciones
+              </Text>{" "}
+              y la{" "}
+              <Text style={styles.termsLink} onPress={() => router.push("/privacidad")}>
+                política de privacidad
+              </Text>
+              .
+            </Text>
+          </Pressable>
+
           {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
           <Pressable
@@ -163,6 +187,21 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colorsTheme.primary },
   tabText: { fontWeight: "700", color: colorsTheme.tabText, fontSize: 13, textAlign: "center" },
   tabTextActive: { color: "#fff" },
+  termsRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colorsTheme.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  checkboxOn: { backgroundColor: colorsTheme.primary },
+  checkmark: { color: "#fff", fontWeight: "900", fontSize: 13 },
+  termsText: { flex: 1, color: colorsTheme.text, fontSize: 13, lineHeight: 19 },
+  termsLink: { color: colorsTheme.primary, fontWeight: "800", textDecorationLine: "underline" },
   card: {
     backgroundColor: colorsTheme.card,
     borderRadius: 14,

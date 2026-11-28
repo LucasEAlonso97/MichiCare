@@ -617,3 +617,22 @@ export async function listShelterAttention(shelterId: string): Promise<Attention
   }
   return items;
 }
+
+// ───────────── Borrar mi cuenta ─────────────
+
+/** Borra las fotos de la persona y después su cuenta (y en cascada, todos sus datos). */
+export async function deleteMyAccount(userId: string): Promise<void> {
+  // 1) Fotos en su carpeta del Storage (michis y seguimientos)
+  for (;;) {
+    const { data: files, error } = await supabase.storage.from(BUCKET).list(userId, { limit: 100 });
+    if (error || !files?.length) break;
+    const paths = files.map((f) => `${userId}/${f.name}`);
+    const { error: rmError } = await supabase.storage.from(BUCKET).remove(paths);
+    if (rmError) break; // si falla, seguimos: lo importante es borrar los datos
+    if (files.length < 100) break;
+  }
+  // 2) La cuenta
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw new Error(error.message);
+  await supabase.auth.signOut();
+}

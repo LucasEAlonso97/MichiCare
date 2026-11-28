@@ -6,7 +6,8 @@ import { ErrorView, Loading } from "../src/components/Loading";
 import { FormField, formStyles } from "../src/components/FormField";
 import { fonts, colorsTheme } from "../src/themes/colors";
 import { useAuth } from "../src/lib/auth";
-import { getMyContact, updateMyProfile } from "../src/lib/api";
+import { deleteMyAccount, getMyContact, updateMyProfile } from "../src/lib/api";
+import { Icon } from "../src/components/Icon";
 import { useLoad } from "../src/lib/useLoad";
 
 export default function ProfileScreen() {
@@ -28,6 +29,10 @@ export default function ProfileScreen() {
   const [formError, setFormError] = useState("");
   const [saved, setSaved] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // Cargar valores una sola vez (no pisar lo que la persona está escribiendo al volver a la pantalla)
   useEffect(() => {
@@ -224,6 +229,78 @@ export default function ProfileScreen() {
           >
             <Text style={styles.logout}>Cerrar sesión</Text>
           </Pressable>
+
+          <View style={styles.legalRow}>
+            <Pressable onPress={() => router.push("/terminos")} style={styles.legalLink}>
+              <Icon name="document-text-outline" size={16} color={colorsTheme.muted} />
+              <Text style={styles.legalText}>Términos y condiciones</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push("/privacidad")} style={styles.legalLink}>
+              <Icon name="shield-checkmark-outline" size={16} color={colorsTheme.muted} />
+              <Text style={styles.legalText}>Política de privacidad</Text>
+            </Pressable>
+          </View>
+
+          {/* Borrar cuenta */}
+          {!showDelete ? (
+            <Pressable onPress={() => setShowDelete(true)} style={{ paddingVertical: 10 }}>
+              <Text style={styles.deleteLink}>Eliminar mi cuenta</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.dangerBox}>
+              <Text style={styles.dangerTitle}>Eliminar mi cuenta</Text>
+              <Text style={styles.dangerText}>
+                Se borran para siempre tu perfil, tus datos de contacto, tus solicitudes, tus favoritos, tus notificaciones y
+                tus fotos.
+                {isShelter
+                  ? " Como sos un refugio, también se borran todos tus michis y las solicitudes que recibieron."
+                  : " Si adoptaste un michi, el refugio deja de ver tus fotos de seguimiento."}{" "}
+                No se puede deshacer.
+              </Text>
+              <Text style={styles.dangerText}>
+                Para confirmar, escribí <Text style={{ fontWeight: "900" }}>ELIMINAR</Text>:
+              </Text>
+              <FormField
+                label=""
+                value={deleteText}
+                onChangeText={setDeleteText}
+                autoCapitalize="characters"
+                placeholder="ELIMINAR"
+              />
+              {deleteError ? <Text style={formStyles.error}>{deleteError}</Text> : null}
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <Pressable
+                  style={styles.cancelBtn}
+                  onPress={() => {
+                    setShowDelete(false);
+                    setDeleteText("");
+                  }}
+                >
+                  <Text style={styles.cancelText}>Cancelar</Text>
+                </Pressable>
+                <Pressable
+                  disabled={deleteText.trim().toUpperCase() !== "ELIMINAR" || deleting}
+                  style={[
+                    styles.deleteBtn,
+                    (deleteText.trim().toUpperCase() !== "ELIMINAR" || deleting) && { opacity: 0.45 },
+                  ]}
+                  onPress={async () => {
+                    setDeleting(true);
+                    setDeleteError("");
+                    try {
+                      await deleteMyAccount(profile.id);
+                      router.replace("/auth/login");
+                    } catch (e) {
+                      setDeleteError((e as Error).message);
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  <Text style={styles.deleteBtnText}>{deleting ? "Eliminando…" : "Eliminar para siempre"}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -246,5 +323,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   ok: { color: colorsTheme.success, fontWeight: "700" },
+  legalRow: { gap: 6, alignItems: "center" },
+  legalLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
+  legalText: { color: colorsTheme.muted, fontSize: 13, textDecorationLine: "underline" },
+  deleteLink: { color: colorsTheme.error, textAlign: "center", fontSize: 13, fontWeight: "700" },
+  dangerBox: { borderWidth: 1, borderColor: colorsTheme.error, backgroundColor: colorsTheme.errorBg, borderRadius: 16, padding: 14, gap: 10, marginTop: 8 },
+  dangerTitle: { fontSize: 17, fontFamily: fonts.title, color: colorsTheme.error },
+  dangerText: { color: colorsTheme.text, lineHeight: 20 },
+  cancelBtn: { flex: 1, borderWidth: 1, borderColor: colorsTheme.border, backgroundColor: colorsTheme.card, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  cancelText: { color: colorsTheme.tabText, fontWeight: "700" },
+  deleteBtn: { flex: 1.4, backgroundColor: colorsTheme.error, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  deleteBtnText: { color: "#fff", fontWeight: "800" },
   logout: { color: colorsTheme.error, fontWeight: "700", textAlign: "center" },
 });

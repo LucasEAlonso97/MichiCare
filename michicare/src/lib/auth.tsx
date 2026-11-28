@@ -124,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             city: d.city.trim(),
             phone: d.phone.trim(),
             instagram: (d.instagram ?? "").trim(),
+            terms_accepted: true,
           },
         },
       });
