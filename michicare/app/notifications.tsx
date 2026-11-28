@@ -17,6 +17,9 @@ const ICON: Record<AppNotification["kind"], { name: IconName; color: string; bg:
   health_reminder: { name: "medkit-outline", color: "#8A5A0B", bg: palette.mielLight },
   followup_request: { name: "camera-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
   followup_new: { name: "home-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  shelter_verified: { name: "shield-checkmark-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  admin_new_shelter: { name: "storefront-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
+  admin_new_report: { name: "flag-outline", color: colorsTheme.error, bg: colorsTheme.errorBg },
 };
 
 function timeAgo(ts: number) {
@@ -47,6 +50,8 @@ export default function Notifications() {
   const open = (n: AppNotification) => {
     if (n.kind === "request_new") router.push("/shelter/requests");
     else if (n.kind === "request_accepted" || n.kind === "request_rejected") router.push("/user/requests");
+    else if (n.kind === "admin_new_shelter" || n.kind === "admin_new_report") router.push("/admin");
+    else if (n.kind === "shelter_verified") router.push("/shelter");
     else if (n.catId) router.push(`/cuidado/${n.catId}`);
   };
 

@@ -4,6 +4,7 @@ import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
 import { fonts, colorsTheme } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
 import { Icon } from "./Icon";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 /** Fotos + ficha completa del gatito. Se usa en la vista del refugio y del adoptante. */
 export function CatPhotos({ photos }: { photos: string[] }) {
@@ -39,7 +40,9 @@ export function CatHeader({ cat, showStatus }: { cat: Cat; showStatus?: boolean 
       {cat.shelter ? (
         <Text style={styles.shelterLink} onPress={() => router.push(`/refugio/${cat.shelter!.id}`)}>
           <Icon name="home-outline" size={14} color={colorsTheme.primary} /> {cat.shelter.displayName}
-          {cat.shelter.city ? ` · ${cat.shelter.city}` : ""} ›
+          {cat.shelter.city ? ` · ${cat.shelter.city}` : ""}
+          {cat.shelter.verified ? "  " : ""}
+          {cat.shelter.verified ? <VerifiedBadge compact /> : null} ›
         </Text>
       ) : null}
       {showStatus ? <StatusBadge status={cat.status} /> : null}

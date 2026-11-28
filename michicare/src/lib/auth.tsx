@@ -32,11 +32,14 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments")
-    .eq("id", userId)
-    .single();
+  const [{ data, error }, admin] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments, verified")
+      .eq("id", userId)
+      .single(),
+    supabase.rpc("is_admin"),
+  ]);
   if (error) throw error;
   return {
     id: data.id,
@@ -47,6 +50,8 @@ async function fetchProfile(userId: string): Promise<Profile> {
     shelterNeeds: data.shelter_needs,
     donationAlias: data.donation_alias,
     adoptionCommitments: data.adoption_commitments,
+    verified: !!data.verified,
+    isAdmin: admin.data === true,
   };
 }
 

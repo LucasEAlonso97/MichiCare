@@ -101,6 +101,13 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
       (se guarda `profiles.terms_accepted_at`). ⚠️ Completar responsable y mail en `src/legal/info.ts` y revisar con abogado/a.
 - [x] **Eliminar mi cuenta** desde Mi perfil: borra fotos del Storage y la cuenta con todos sus datos.
 
+### Moderación
+- [x] **Verificación de refugios**: los refugios nuevos quedan "en revisión"; sus michis no se ven hasta que un admin
+      los aprueba. Insignia "Refugio verificado". Los que ya existían quedaron verificados.
+- [x] **Denuncias**: "Denunciar" en la ficha del michi y en la página del refugio (venta, info falsa, maltrato, spam, otro).
+- [x] **Panel de administración** (`/admin`, solo admins): aprobar/quitar verificación, ver contacto, revisar denuncias.
+      Los admins reciben aviso por la 🔔 de refugios nuevos y denuncias. Admin actual: lucasealonso97@gmail.com.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
@@ -112,7 +119,8 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 
 ## Infraestructura
 - App: Expo (React Native + TypeScript), Expo Router.
-- **Web app (PWA)** publicada en GitHub Pages: https://lucasealonso97.github.io/MichiCare/ — se instala desde el
+- **Web app (PWA)** publicada en GitHub Pages: https://lucasealonso97.github.io/MichiCare/ (si el repo se renombra a
+  `michicare.github.io` dentro de una organización `michicare`, se publica sola en https://michicare.github.io/) — se instala desde el
   celu con "Agregar a pantalla de inicio". Se publica sola con cada push a `main` (`.github/workflows/deploy-web.yml`).
 - Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
 

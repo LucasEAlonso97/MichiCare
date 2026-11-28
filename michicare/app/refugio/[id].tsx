@@ -9,6 +9,8 @@ import { sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { getShelter, listMyCats } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
+import { VerifiedBadge } from "../../src/components/VerifiedBadge";
+import { ReportLink } from "../../src/components/ReportLink";
 
 const LOGO = require("../../src/assets/logo.png");
 
@@ -62,6 +64,13 @@ export default function ShelterPublicPage() {
           <Image source={LOGO} style={{ width: 54, height: 46 }} resizeMode="contain" />
         </View>
         <Text style={styles.name}>{shelter.displayName}</Text>
+        {shelter.verified ? (
+          <VerifiedBadge onColor />
+        ) : (
+          <View style={styles.reviewPill}>
+            <Text style={styles.reviewText}>⏳ En revisión</Text>
+          </View>
+        )}
         {shelter.city ? <Text style={styles.city}>📍 {shelter.city}</Text> : null}
         {shelter.description ? <Text style={styles.desc}>{shelter.description}</Text> : null}
         <View style={styles.stats}>
@@ -133,7 +142,12 @@ export default function ShelterPublicPage() {
         data={waiting}
         keyExtractor={(c) => c.id}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        ListFooterComponent={
+          <>
+            {footer}
+            {!isOwner ? <ReportLink shelterId={shelter.id} /> : null}
+          </>
+        }
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
         renderItem={({ item }) => (
           <CatCard cat={{ ...item, shelter: undefined }} onPress={() => router.push(catHref(item.id))} />
@@ -171,6 +185,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
+  reviewPill: { backgroundColor: "rgba(255,247,238,0.25)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  reviewText: { color: "#FFF7EE", fontWeight: "800", fontSize: 12 },
   name: { fontSize: 26, fontFamily: fonts.title, color: palette.crema, textAlign: "center" },
   city: { color: palette.terracotaLight, fontWeight: "600" },
   desc: { color: palette.crema, textAlign: "center", lineHeight: 20, marginTop: 4 },
