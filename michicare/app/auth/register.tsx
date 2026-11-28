@@ -143,7 +143,10 @@ export default function Register() {
           </Pressable>
         </View>
 
-        <Pressable onPress={() => router.back()} style={{ paddingVertical: 18 }}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/auth/login"))}
+          style={{ paddingVertical: 18 }}
+        >
           <Text style={formStyles.link}>Ya tengo cuenta</Text>
         </Pressable>
       </ScrollView>

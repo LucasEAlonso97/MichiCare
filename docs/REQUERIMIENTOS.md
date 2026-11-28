@@ -67,6 +67,8 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 
 ## Infraestructura
 - App: Expo (React Native + TypeScript), Expo Router.
+- **Web app (PWA)** publicada en GitHub Pages: https://lucasealonso97.github.io/MichiCare/ — se instala desde el
+  celu con "Agregar a pantalla de inicio". Se publica sola con cada push a `main` (`.github/workflows/deploy-web.yml`).
 - Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
 
 ## Post-MVP
