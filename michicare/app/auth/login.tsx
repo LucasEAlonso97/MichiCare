@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { AppFooter } from "../../src/components/AppFooter";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { homeFor, useAuth } from "../../src/lib/auth";
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logoImg: { width: 84, height: 70 },
-  title: { fontSize: 28, fontWeight: "800", color: colorsTheme.text },
+  title: { fontSize: 28, fontFamily: fonts.title, color: colorsTheme.text },
   card: {
     backgroundColor: colorsTheme.card,
     borderRadius: 14,

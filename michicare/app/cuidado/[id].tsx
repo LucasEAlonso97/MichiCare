@@ -5,12 +5,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { PawRain } from "../../src/components/PawRain";
-import { colorsTheme, palette } from "../../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { HEALTH_KIND, HealthKind, HealthRecord } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { addFollowup, addHealth, deleteHealth, getCat, listFollowups, listHealth } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 import { addMonthsISO, daysUntil, formatAR, parseAR, relativeDays, todayISO } from "../../src/lib/dates";
+import { Icon } from "../../src/components/Icon";
 
 const LOGO = require("../../src/assets/logo.png");
 const KINDS = Object.keys(HEALTH_KIND) as HealthKind[];
@@ -328,7 +329,8 @@ export default function CareScreen() {
               <Text style={styles.muted}>{new Date(f.createdAt).toLocaleDateString("es-AR")}</Text>
               {isShelter ? (
                 <Pressable style={styles.storyBtn} onPress={() => router.push(`/story/${cat.id}?followup=${f.id}`)}>
-                  <Text style={styles.storyText}>📸 Compartir “Así está hoy”</Text>
+                  <Icon name="logo-instagram" size={17} color={colorsTheme.text} />
+                  <Text style={styles.storyText}>Compartir “Así está hoy”</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -349,9 +351,9 @@ const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colorsTheme.accentLight, borderRadius: 22, padding: 14 },
   avatar: { width: 72, height: 72, borderRadius: 36 },
   avatarEmpty: { backgroundColor: palette.crema, alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
+  heroTitle: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text },
   heroSub: { color: palette.salviaDark, fontWeight: "700", marginTop: 2 },
-  section: { fontSize: 18, fontWeight: "800", color: colorsTheme.text, marginTop: 12 },
+  section: { fontSize: 18, fontFamily: fonts.title, color: colorsTheme.text, marginTop: 12 },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
   muted: { color: colorsTheme.muted, fontSize: 13 },
   upcoming: {
@@ -400,6 +402,6 @@ const styles = StyleSheet.create({
   fuCard: { backgroundColor: colorsTheme.card, borderRadius: 20, borderWidth: 1, borderColor: colorsTheme.border, overflow: "hidden" },
   fuPhoto: { width: "100%", height: 260 },
   fuMsg: { color: colorsTheme.text, fontSize: 15, fontStyle: "italic" },
-  storyBtn: { backgroundColor: palette.miel, borderRadius: 12, paddingVertical: 10, alignItems: "center", marginTop: 4 },
+  storyBtn: { backgroundColor: palette.miel, borderRadius: 12, paddingVertical: 10, marginTop: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   storyText: { color: colorsTheme.text, fontWeight: "800" },
 });

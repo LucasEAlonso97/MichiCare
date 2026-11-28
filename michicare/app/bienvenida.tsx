@@ -1,7 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { colorsTheme, palette } from "../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../src/themes/colors";
 
 export const WELCOME_KEY = "michicare:welcomeSeen";
 
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 28, fontWeight: "800", color: colorsTheme.text, textAlign: "center", marginTop: 8 },
+  title: { fontSize: 28, fontFamily: fonts.title, color: colorsTheme.text, textAlign: "center", marginTop: 8 },
   subtitle: { fontSize: 15, color: colorsTheme.muted, textAlign: "center", lineHeight: 21 },
   step: { flexDirection: "row", gap: 12, padding: 16, borderRadius: 20, alignItems: "flex-start" },
   stepEmoji: { fontSize: 30 },
