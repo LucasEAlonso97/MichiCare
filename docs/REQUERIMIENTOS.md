@@ -1,0 +1,77 @@
+# MichiCare — Requerimientos
+
+> Última actualización: 27/11/2026
+
+## Visión
+
+App que conecta **refugios** de gatos con **adoptantes y tránsitos**.
+No es una vidriera: los gatitos se muestran **priorizados según la urgencia**
+de adopción o tránsito, para que los casos más urgentes se vean primero.
+
+## Roles
+
+| Rol | Qué hace |
+|---|---|
+| **Refugio** | Carga y administra sus gatitos, gestiona solicitudes, sigue el estado de cada uno. |
+| **Adoptante / Tránsito** | Explora gatitos (ordenados por urgencia), ve sus fichas y envía solicitudes. |
+
+## Decisiones de diseño
+
+- **Urgencia**: la marca el refugio a mano → Urgente / Media / Baja.
+- **Orden del listado**: urgencia primero; a igual urgencia, el que lleva más tiempo publicado.
+- **Sin filtro por edad**: a propósito. Filtrar por edad fomenta que se lleven solo cachorros
+  y deja relegados a los adultos.
+- **Refugios publican directo** al registrarse (sin aprobación) — se revisa post-MVP.
+- **Sin confirmación de email** por ahora — se activa post-MVP.
+- **Datos de contacto privados**: el teléfono/Instagram del refugio solo lo ve un adoptante
+  cuando el refugio **acepta** su solicitud. El refugio ve los datos de quien le escribe.
+- **Al aceptar una solicitud**, el gatito pasa automáticamente a **En proceso**; las demás
+  solicitudes siguen pendientes.
+
+## Funcionalidades
+
+### Cuentas
+- [x] Login (el rol sale de la cuenta, no hace falta elegirlo al entrar).
+- [x] Registro de **Refugio**: email, contraseña, nombre del refugio, ciudad/zona, teléfono/WhatsApp, Instagram.
+- [x] Registro de **Adoptante**: email, contraseña, nombre, ciudad/zona, teléfono/WhatsApp.
+- [x] Autenticación real (Supabase).
+
+### Refugio — Panel
+- [x] Alta, edición y baja de gatitos, con **fotos**.
+- [x] Cada gatito tiene una **tarjeta** (foto + datos clave) y una **ficha** con sus características.
+- [x] Marcar la **urgencia** de cada gatito.
+- [x] **Vista de estados**: contadores por estado, filtrables.
+- [x] Persistencia en Supabase (DB + Storage para fotos).
+- [x] **Solicitudes**: ver las recibidas (con datos del adoptante) y aceptarlas o rechazarlas.
+
+### Adoptante / Tránsito
+- [x] Listado de gatitos **ordenado por urgencia** (sin adoptados).
+- [x] Filtros: **adopción / tránsito**, **zona / ciudad**, **convivencia** (gatos, perros, niños).
+- [x] Ficha completa del gatito, con nombre y zona del refugio.
+- [x] **Solicitud (formulario corto)**: tipo (adopción/tránsito), vivienda (casa/depto),
+      si tiene otros animales, mensaje.
+- [x] "Mis solicitudes": estado de cada una y contacto del refugio cuando es aceptada.
+
+### Para todos
+- [x] **Editar perfil**: nombre, zona, WhatsApp (+ Instagram y descripción para refugios).
+- [x] **Notificaciones en la app** (🔔 con contador): nueva solicitud → refugio; aceptada/rechazada → adoptante.
+
+## Ficha del gatito
+- Nombre, fotos (hasta 6)
+- Edad aproximada, sexo
+- Salud: castrado/a, vacunas, desparasitado/a, notas
+- Convivencia: con gatos, perros, niños
+- Historia / descripción
+- Busca: adopción, tránsito o ambos
+- Urgencia y estado (Disponible → En proceso → En tránsito → Adoptado)
+
+## Infraestructura
+- App: Expo (React Native + TypeScript), Expo Router.
+- Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
+
+## Post-MVP
+- Borrar del Storage las fotos que se quitan de un gatito.
+- Aprobación/verificación de refugios.
+- Confirmación de email.
+- Notificaciones **push** (con la app cerrada): requiere development build (no anda en Expo Go/Android).
+  La tabla `notifications` ya existe; faltaría guardar el push token y enviar desde la base.

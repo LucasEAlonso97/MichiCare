@@ -1,0 +1,348 @@
+import { supabase } from "./supabase";
+import {
+  AppNotification,
+  AdoptionRequest,
+  Cat,
+  CatInput,
+  Contact,
+  Housing,
+  RequestStatus,
+  RequestType,
+} from "../types/cat";
+
+// ───────────── Mapeo DB ↔ app ─────────────
+
+const CAT_COLUMNS =
+  "id, shelter_id, name, photos, age_months, sex, urgency, status, looking_for, neutered, vaccinated, dewormed, health_notes, good_with_cats, good_with_dogs, good_with_kids, description, created_at";
+
+type CatRow = {
+  id: string;
+  shelter_id: string;
+  name: string;
+  photos: string[];
+  age_months: number;
+  sex: Cat["sex"];
+  urgency: Cat["urgency"];
+  status: Cat["status"];
+  looking_for: Cat["lookingFor"];
+  neutered: boolean;
+  vaccinated: boolean;
+  dewormed: boolean;
+  health_notes: string;
+  good_with_cats: boolean;
+  good_with_dogs: boolean;
+  good_with_kids: boolean;
+  description: string;
+  created_at: string;
+  shelter?: { id: string; display_name: string; city: string | null } | null;
+};
+
+function toCat(r: CatRow): Cat {
+  return {
+    id: r.id,
+    shelterId: r.shelter_id,
+    shelter: r.shelter
+      ? { id: r.shelter.id, displayName: r.shelter.display_name, city: r.shelter.city }
+      : undefined,
+    name: r.name,
+    photos: r.photos ?? [],
+    ageMonths: r.age_months,
+    sex: r.sex,
+    urgency: r.urgency,
+    status: r.status,
+    lookingFor: r.looking_for,
+    neutered: r.neutered,
+    vaccinated: r.vaccinated,
+    dewormed: r.dewormed,
+    healthNotes: r.health_notes,
+    goodWithCats: r.good_with_cats,
+    goodWithDogs: r.good_with_dogs,
+    goodWithKids: r.good_with_kids,
+    description: r.description,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+
+function toRow(c: CatInput) {
+  return {
+    name: c.name,
+    photos: c.photos,
+    age_months: c.ageMonths,
+    sex: c.sex,
+    urgency: c.urgency,
+    status: c.status,
+    looking_for: c.lookingFor,
+    neutered: c.neutered,
+    vaccinated: c.vaccinated,
+    dewormed: c.dewormed,
+    health_notes: c.healthNotes,
+    good_with_cats: c.goodWithCats,
+    good_with_dogs: c.goodWithDogs,
+    good_with_kids: c.goodWithKids,
+    description: c.description,
+  };
+}
+
+// Sin tipos generados, supabase-js infiere los joins N→1 como arrays; en runtime son objetos.
+// Por eso tipamos las filas a mano y aceptamos `unknown` acá.
+function check<T>(res: { data: unknown; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data as T;
+}
+
+// ───────────── Fotos ─────────────
+
+const BUCKET = "cat-photos";
+
+async function uploadPhoto(userId: string, uri: string): Promise<string> {
+  const blob = await (await fetch(uri)).blob();
+  const type = blob.type || "image/jpeg";
+  const ext = type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const body = await blob.arrayBuffer();
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: type });
+  if (error) throw new Error(`No se pudo subir una foto: ${error.message}`);
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Sube las fotos nuevas (URIs locales) y deja las que ya son URLs. */
+async function resolvePhotos(userId: string, photos: string[]): Promise<string[]> {
+  return Promise.all(photos.map((p) => (/^https?:\/\//.test(p) ? p : uploadPhoto(userId, p))));
+}
+
+// ───────────── Gatitos ─────────────
+
+export async function listMyCats(shelterId: string): Promise<Cat[]> {
+  const rows = check<CatRow[]>(
+    await supabase.from("cats").select(CAT_COLUMNS).eq("shelter_id", shelterId)
+  );
+  return rows.map(toCat);
+}
+
+/** Gatitos para adoptantes: todos menos los adoptados, con el refugio. */
+export async function listPublicCats(): Promise<Cat[]> {
+  const rows = check<CatRow[]>(
+    await supabase
+      .from("cats")
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .neq("status", "adoptado")
+  );
+  return rows.map(toCat);
+}
+
+export async function getCat(id: string): Promise<Cat | null> {
+  const row = check<CatRow | null>(
+    await supabase
+      .from("cats")
+      .select(`${CAT_COLUMNS}, shelter:profiles!cats_shelter_id_fkey(id, display_name, city)`)
+      .eq("id", id)
+      .maybeSingle()
+  );
+  return row ? toCat(row) : null;
+}
+
+export async function createCat(shelterId: string, input: CatInput): Promise<void> {
+  const photos = await resolvePhotos(shelterId, input.photos);
+  check(await supabase.from("cats").insert({ ...toRow({ ...input, photos }), shelter_id: shelterId }));
+}
+
+export async function updateCat(shelterId: string, id: string, input: CatInput): Promise<void> {
+  const photos = await resolvePhotos(shelterId, input.photos);
+  check(await supabase.from("cats").update(toRow({ ...input, photos })).eq("id", id));
+}
+
+export async function setCatStatus(id: string, status: Cat["status"]): Promise<void> {
+  check(await supabase.from("cats").update({ status }).eq("id", id));
+}
+
+export async function deleteCat(id: string): Promise<void> {
+  check(await supabase.from("cats").delete().eq("id", id));
+}
+
+// ───────────── Solicitudes ─────────────
+
+const REQ_COLUMNS = "id, cat_id, user_id, type, status, housing, has_other_pets, message, created_at";
+
+type ReqRow = {
+  id: string;
+  cat_id: string;
+  user_id: string;
+  type: RequestType;
+  status: RequestStatus;
+  housing: Housing;
+  has_other_pets: boolean;
+  message: string;
+  created_at: string;
+  cat?: {
+    id: string;
+    name: string;
+    photos: string[];
+    shelter_id: string;
+    shelter?: { display_name: string } | null;
+  } | null;
+  applicant?: { display_name: string; city: string | null } | null;
+};
+
+function toRequest(r: ReqRow): AdoptionRequest {
+  return {
+    id: r.id,
+    catId: r.cat_id,
+    userId: r.user_id,
+    type: r.type,
+    status: r.status,
+    housing: r.housing,
+    hasOtherPets: r.has_other_pets,
+    message: r.message,
+    createdAt: new Date(r.created_at).getTime(),
+    cat: r.cat
+      ? {
+          id: r.cat.id,
+          name: r.cat.name,
+          photos: r.cat.photos ?? [],
+          shelterId: r.cat.shelter_id,
+          shelterName: r.cat.shelter?.display_name,
+        }
+      : undefined,
+    applicant: r.applicant
+      ? { displayName: r.applicant.display_name, city: r.applicant.city }
+      : undefined,
+  };
+}
+
+export async function createRequest(
+  userId: string,
+  data: { catId: string; type: RequestType; housing: Housing; hasOtherPets: boolean; message: string }
+): Promise<void> {
+  const res = await supabase.from("adoption_requests").insert({
+    user_id: userId,
+    cat_id: data.catId,
+    type: data.type,
+    housing: data.housing,
+    has_other_pets: data.hasOtherPets,
+    message: data.message.trim(),
+  });
+  if (res.error?.code === "23505") throw new Error("Ya enviaste una solicitud de este tipo para este gatito");
+  check(res);
+}
+
+/** Solicitudes que hizo el adoptante (RLS filtra las propias). */
+export async function listMyRequests(userId: string): Promise<AdoptionRequest[]> {
+  const rows = check<ReqRow[]>(
+    await supabase
+      .from("adoption_requests")
+      .select(
+        `${REQ_COLUMNS}, cat:cats(id, name, photos, shelter_id, shelter:profiles!cats_shelter_id_fkey(display_name))`
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+  );
+  return rows.map(toRequest);
+}
+
+/** Solicitudes recibidas por el refugio (RLS filtra las de sus gatitos). */
+export async function listShelterRequests(shelterId: string): Promise<AdoptionRequest[]> {
+  const rows = check<ReqRow[]>(
+    await supabase
+      .from("adoption_requests")
+      .select(
+        `${REQ_COLUMNS}, cat:cats!inner(id, name, photos, shelter_id), applicant:profiles!adoption_requests_user_id_fkey(display_name, city)`
+      )
+      .eq("cat.shelter_id", shelterId)
+      .order("created_at", { ascending: false })
+  );
+  return rows.map(toRequest);
+}
+
+export async function setRequestStatus(id: string, status: RequestStatus): Promise<void> {
+  check(await supabase.from("adoption_requests").update({ status }).eq("id", id));
+}
+
+/** Contactos de varios perfiles (solo vuelven los que RLS permite ver). */
+export async function listContacts(ids: string[]): Promise<Record<string, Contact>> {
+  if (!ids.length) return {};
+  const rows = check<{ id: string; phone: string; instagram: string }[]>(
+    await supabase.from("profile_contacts").select("id, phone, instagram").in("id", [...new Set(ids)])
+  );
+  return Object.fromEntries(rows.map((r) => [r.id, { phone: r.phone, instagram: r.instagram }]));
+}
+
+/** Contacto de otro perfil. Devuelve null si RLS no lo permite. */
+export async function getContact(profileId: string): Promise<Contact | null> {
+  const row = check<{ phone: string; instagram: string } | null>(
+    await supabase.from("profile_contacts").select("phone, instagram").eq("id", profileId).maybeSingle()
+  );
+  return row;
+}
+
+// ───────────── Perfil ─────────────
+
+export async function getMyContact(userId: string): Promise<Contact> {
+  const row = await getContact(userId);
+  return row ?? { phone: "", instagram: "" };
+}
+
+export async function updateMyProfile(
+  userId: string,
+  data: { displayName: string; city: string; shelterDescription?: string; phone: string; instagram?: string }
+): Promise<void> {
+  const profileChanges: Record<string, string | null> = {
+    display_name: data.displayName.trim(),
+    city: data.city.trim() || null,
+  };
+  if (data.shelterDescription !== undefined)
+    profileChanges.shelter_description = data.shelterDescription.trim() || null;
+
+  check(await supabase.from("profiles").update(profileChanges).eq("id", userId));
+  check(
+    await supabase
+      .from("profile_contacts")
+      .update({ phone: data.phone.trim(), instagram: (data.instagram ?? "").trim() })
+      .eq("id", userId)
+  );
+}
+
+// ───────────── Notificaciones ─────────────
+
+type NotifRow = {
+  id: string;
+  kind: AppNotification["kind"];
+  title: string;
+  body: string;
+  request_id: string | null;
+  cat_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export async function listNotifications(): Promise<AppNotification[]> {
+  const rows = check<NotifRow[]>(
+    await supabase
+      .from("notifications")
+      .select("id, kind, title, body, request_id, cat_id, read_at, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50)
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    body: r.body,
+    requestId: r.request_id,
+    catId: r.cat_id,
+    read: !!r.read_at,
+    createdAt: new Date(r.created_at).getTime(),
+  }));
+}
+
+export async function countUnreadNotifications(): Promise<number> {
+  const { count, error } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null));
+}
