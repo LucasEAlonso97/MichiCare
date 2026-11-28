@@ -49,6 +49,11 @@ export function translateAuthError(message: string): string {
   if (/password should be at least/i.test(message)) return "La contraseña debe tener al menos 6 caracteres";
   if (/email not confirmed/i.test(message)) return "Tenés que confirmar tu email antes de entrar";
   if (/invalid.*email|unable to validate email/i.test(message)) return "El email no es válido";
+  if (/signups? (are|is) disabled|signups not allowed/i.test(message))
+    return "Por ahora no se pueden crear cuentas nuevas. Probá más tarde.";
+  if (/rate limit|too many requests/i.test(message))
+    return "Demasiados intentos seguidos. Esperá un momento y probá de nuevo.";
+  if (/failed to fetch|network/i.test(message)) return "No hay conexión. Revisá tu internet y probá de nuevo.";
   return message;
 }
 
