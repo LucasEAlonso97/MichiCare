@@ -283,7 +283,15 @@ export async function getMyContact(userId: string): Promise<Contact> {
 
 export async function updateMyProfile(
   userId: string,
-  data: { displayName: string; city: string; shelterDescription?: string; phone: string; instagram?: string }
+  data: {
+    displayName: string;
+    city: string;
+    shelterDescription?: string;
+    shelterNeeds?: string;
+    donationAlias?: string;
+    phone: string;
+    instagram?: string;
+  }
 ): Promise<void> {
   const profileChanges: Record<string, string | null> = {
     display_name: data.displayName.trim(),
@@ -291,6 +299,8 @@ export async function updateMyProfile(
   };
   if (data.shelterDescription !== undefined)
     profileChanges.shelter_description = data.shelterDescription.trim() || null;
+  if (data.shelterNeeds !== undefined) profileChanges.shelter_needs = data.shelterNeeds.trim() || null;
+  if (data.donationAlias !== undefined) profileChanges.donation_alias = data.donationAlias.trim() || null;
 
   check(await supabase.from("profiles").update(profileChanges).eq("id", userId));
   check(
@@ -349,12 +359,55 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 // ───────────── Página pública del refugio ─────────────
 
-export type PublicShelter = { id: string; displayName: string; city: string | null; description: string | null };
+export type PublicShelter = {
+  id: string;
+  displayName: string;
+  city: string | null;
+  description: string | null;
+  needs: string | null;
+  donationAlias: string | null;
+};
 
 export async function getShelter(id: string): Promise<PublicShelter | null> {
-  const row = check<{ id: string; role: string; display_name: string; city: string | null; shelter_description: string | null } | null>(
-    await supabase.from("profiles").select("id, role, display_name, city, shelter_description").eq("id", id).maybeSingle()
+  type Row = {
+    id: string;
+    role: string;
+    display_name: string;
+    city: string | null;
+    shelter_description: string | null;
+    shelter_needs: string | null;
+    donation_alias: string | null;
+  };
+  const row = check<Row | null>(
+    await supabase
+      .from("profiles")
+      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias")
+      .eq("id", id)
+      .maybeSingle()
   );
   if (!row || row.role !== "shelter") return null;
-  return { id: row.id, displayName: row.display_name, city: row.city, description: row.shelter_description };
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    city: row.city,
+    description: row.shelter_description,
+    needs: row.shelter_needs,
+    donationAlias: row.donation_alias,
+  };
+}
+
+// ───────────── Favoritos ─────────────
+
+export async function listFavoriteIds(): Promise<Set<string>> {
+  const rows = check<{ cat_id: string }[]>(await supabase.from("favorites").select("cat_id"));
+  return new Set(rows.map((r) => r.cat_id));
+}
+
+export async function setFavorite(userId: string, catId: string, on: boolean): Promise<void> {
+  if (on) {
+    const res = await supabase.from("favorites").insert({ user_id: userId, cat_id: catId });
+    if (res.error && res.error.code !== "23505") throw new Error(res.error.message);
+  } else {
+    check(await supabase.from("favorites").delete().eq("user_id", userId).eq("cat_id", catId));
+  }
 }

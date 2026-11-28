@@ -2,8 +2,15 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
 import { colorsTheme, palette } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
+import { FavoriteButton } from "./FavoriteButton";
 
-type Props = { cat: Cat; onPress?: () => void; showStatus?: boolean };
+type Props = {
+  cat: Cat;
+  onPress?: () => void;
+  showStatus?: boolean;
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
+};
 
 /** Rasgos lindos para mostrar como chips (en tarjeta e historia). */
 export function catTraits(cat: Cat, max = 4): string[] {
@@ -31,7 +38,7 @@ function waitingLabel(days: number): string {
   return `${m} meses`;
 }
 
-export function CatCard({ cat, onPress, showStatus }: Props) {
+export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }: Props) {
   const photo = cat.photos[0];
   const traits = catTraits(cat, 3);
   const isFemale = cat.sex === "hembra";
@@ -53,6 +60,11 @@ export function CatCard({ cat, onPress, showStatus }: Props) {
           <UrgencyBadge urgency={cat.urgency} />
           {showStatus ? <StatusBadge status={cat.status} /> : null}
         </View>
+        {onToggleFavorite ? (
+          <View style={styles.favWrap}>
+            <FavoriteButton active={!!favorite} onPress={onToggleFavorite} />
+          </View>
+        ) : null}
         {cat.photos.length > 1 ? (
           <View style={styles.photoCount}>
             <Text style={styles.photoCountText}>📸 {cat.photos.length}</Text>
@@ -116,6 +128,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
+  favWrap: { position: "absolute", bottom: 10, left: 10 },
   photoCount: {
     position: "absolute",
     bottom: 10,

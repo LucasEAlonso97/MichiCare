@@ -17,6 +17,7 @@ export default function ShelterPublicPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [aliasCopied, setAliasCopied] = useState(false);
   const { data, error, loading, reload } = useLoad(async () => {
     const [shelter, cats] = await Promise.all([getShelter(id), listMyCats(id)]);
     return { shelter, cats };
@@ -38,6 +39,15 @@ export default function ShelterPublicPage() {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+    } catch {}
+  };
+
+  const copyAlias = async () => {
+    if (Platform.OS !== "web" || !shelter.donationAlias) return;
+    try {
+      await navigator.clipboard.writeText(shelter.donationAlias);
+      setAliasCopied(true);
+      setTimeout(() => setAliasCopied(false), 2500);
     } catch {}
   };
 
@@ -65,6 +75,30 @@ export default function ShelterPublicPage() {
         ) : null}
         {isOwner ? <Text style={styles.ownerHint}>Pegá este link en la bio de Instagram del refugio.</Text> : null}
       </View>
+
+      {shelter.needs || shelter.donationAlias ? (
+        <View style={styles.helpCard}>
+          <Text style={styles.helpTitle}>Cómo ayudar 🧡</Text>
+          {shelter.needs
+            ? shelter.needs
+                .split("\n")
+                .map((n) => n.trim())
+                .filter(Boolean)
+                .map((n) => (
+                  <Text key={n} style={styles.helpItem}>
+                    • {n}
+                  </Text>
+                ))
+            : null}
+          {shelter.donationAlias ? (
+            <Pressable style={styles.aliasBtn} onPress={copyAlias}>
+              <Text style={styles.aliasText}>
+                {aliasCopied ? "✓ Alias copiado" : `💸 Alias: ${shelter.donationAlias}  ·  Copiar`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <Text style={styles.section}>Buscan hogar 🏡</Text>
       {!waiting.length ? <Text style={styles.empty}>Ahora no hay michis esperando. ¡Volvé pronto!</Text> : null}
@@ -147,6 +181,16 @@ const styles = StyleSheet.create({
   copyBtn: { backgroundColor: palette.miel, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 10 },
   copyText: { color: palette.cacao, fontWeight: "800" },
   ownerHint: { color: palette.terracotaLight, fontSize: 12, marginTop: 4 },
+  helpCard: {
+    backgroundColor: colorsTheme.accentLight,
+    borderRadius: 20,
+    padding: 16,
+    gap: 6,
+  },
+  helpTitle: { fontSize: 17, fontWeight: "800", color: palette.salviaDark },
+  helpItem: { color: colorsTheme.text, fontSize: 14 },
+  aliasBtn: { backgroundColor: palette.salvia, borderRadius: 12, padding: 12, marginTop: 6, alignItems: "center" },
+  aliasText: { color: "#fff", fontWeight: "800" },
   section: { fontSize: 18, fontWeight: "800", color: colorsTheme.text },
   empty: { color: colorsTheme.muted },
   adoptedGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

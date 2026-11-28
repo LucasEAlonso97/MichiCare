@@ -37,6 +37,8 @@ export type Profile = {
   displayName: string;
   city: string | null;
   shelterDescription: string | null;
+  shelterNeeds: string | null;
+  donationAlias: string | null;
 };
 
 export type NotificationKind = "request_new" | "request_accepted" | "request_rejected";

@@ -19,6 +19,8 @@ export default function ProfileScreen() {
   const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
   const [description, setDescription] = useState("");
+  const [needs, setNeeds] = useState("");
+  const [alias, setAlias] = useState("");
   const [phone, setPhone] = useState("");
   const [instagram, setInstagram] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,6 +34,8 @@ export default function ProfileScreen() {
     setDisplayName(profile.displayName);
     setCity(profile.city ?? "");
     setDescription(profile.shelterDescription ?? "");
+    setNeeds(profile.shelterNeeds ?? "");
+    setAlias(profile.donationAlias ?? "");
     setPhone(contact.phone);
     setInstagram(contact.instagram);
     setInitialized(true);
@@ -56,6 +60,8 @@ export default function ProfileScreen() {
         phone,
         instagram: isShelter ? instagram : "",
         shelterDescription: isShelter ? description : undefined,
+        shelterNeeds: isShelter ? needs : undefined,
+        donationAlias: isShelter ? alias : undefined,
       });
       await refreshProfile();
       setSaved(true);
@@ -109,6 +115,37 @@ export default function ProfileScreen() {
               />
             )}
           </View>
+
+          {isShelter && (
+            <>
+              <Text style={styles.section}>Cómo ayudar 🧡</Text>
+              <Text style={styles.muted}>Se muestra en tu página pública para que la gente sepa cómo darte una mano.</Text>
+              <View style={styles.card}>
+                <FormField
+                  label="¿Qué necesitan hoy?"
+                  value={needs}
+                  onChangeText={(v) => {
+                    setNeeds(v);
+                    setSaved(false);
+                  }}
+                  multiline
+                  style={{ minHeight: 80, textAlignVertical: "top" }}
+                  placeholder={"Alimento para gatitos\nPiedras sanitarias\nTransporte a la veterinaria"}
+                  hint="Una necesidad por línea."
+                />
+                <FormField
+                  label="Alias / CBU para donar"
+                  value={alias}
+                  onChangeText={(v) => {
+                    setAlias(v);
+                    setSaved(false);
+                  }}
+                  autoCapitalize="none"
+                  placeholder="patitas.felices.mp"
+                />
+              </View>
+            </>
+          )}
 
           <Text style={styles.section}>Contacto privado</Text>
           <Text style={styles.muted}>

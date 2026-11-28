@@ -66,6 +66,10 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] Historia **"¡Fui adoptado!"** (fondo salvia) cuando el michi pasa a Adoptado.
 - [x] **"Esperando hogar hace X días"** en las tarjetas (desde 7 días), para que no queden olvidados.
 
+- [x] **Favoritos ❤️** para adoptantes (corazón en tarjeta y ficha, filtro "Favoritos").
+- [x] **Cómo ayudar**: el refugio carga sus necesidades y su alias para donar; se ven en su página pública.
+- [x] **Bienvenida** la primera vez: 3 pasos que explican cómo funciona.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
