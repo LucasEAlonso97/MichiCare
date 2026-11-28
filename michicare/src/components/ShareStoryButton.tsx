@@ -2,13 +2,13 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { router } from "expo-router";
 import { colorsTheme, palette } from "../themes/colors";
 
-export function ShareStoryButton({ catId, compact }: { catId: string; compact?: boolean }) {
+export function ShareStoryButton({ catId, compact, adopted }: { catId: string; compact?: boolean; adopted?: boolean }) {
   return (
     <Pressable
       onPress={() => router.push(`/story/${catId}`)}
       style={({ pressed }) => [styles.btn, compact && styles.compact, pressed && { transform: [{ scale: 0.98 }] }]}
     >
-      <Text style={styles.text}>{compact ? "📸 Compartir" : "📸 Crear historia para Instagram"}</Text>
+      <Text style={styles.text}>{compact ? "📸 Compartir" : adopted ? "🎉 Crear historia “¡Fui adoptado!”" : "📸 Crear historia para Instagram"}</Text>
     </Pressable>
   );
 }

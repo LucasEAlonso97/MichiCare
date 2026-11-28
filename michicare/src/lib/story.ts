@@ -153,8 +153,11 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
     loadImage(new URL("logo.png", document.baseURI).href),
   ]);
 
-  // Fondo + huellitas
-  ctx.fillStyle = palette.terracota;
+  const adopted = cat.status === "adoptado";
+  const o = cat.sex === "hembra" ? "A" : "O";
+
+  // Fondo + huellitas (verde salvia para los adoptados)
+  ctx.fillStyle = adopted ? palette.salvia : palette.terracota;
   ctx.fillRect(0, 0, STORY_W, STORY_H);
   ctx.fillStyle = "rgba(255, 233, 214, 0.13)";
   for (let i = 0; i < 16; i++) {
@@ -178,7 +181,13 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   ctx.textBaseline = "middle";
   ctx.fillText("MichiCare", 205, headY + 3);
 
-  if (cat.urgency === "alta") {
+  if (adopted) {
+    ctx.save();
+    ctx.translate(890, headY);
+    ctx.rotate(0.06);
+    pill(ctx, `🎉 ADOPTAD${o}`, 0, -38, { bg: palette.miel, fg: palette.cacao, size: 40, padX: 30, h: 76, weight: 700 });
+    ctx.restore();
+  } else if (cat.urgency === "alta") {
     ctx.save();
     ctx.translate(900, headY);
     ctx.rotate(0.06);
@@ -244,8 +253,9 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
 
   // Línea de datos
   const sexIcon = cat.sex === "hembra" ? "♀" : "♂";
-  const seeking =
-    cat.lookingFor === "transito" ? "busca tránsito" : cat.lookingFor === "ambos" ? "busca hogar o tránsito" : "busca familia";
+  const seeking = adopted
+    ? "¡encontró su familia!"
+    : cat.lookingFor === "transito" ? "busca tránsito" : cat.lookingFor === "ambos" ? "busca hogar o tránsito" : "busca familia";
   const infoY = py + ph + 90;
   ctx.fillStyle = palette.crema;
   ctx.font = font(600, 46);
@@ -290,7 +300,7 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   ctx.save();
   ctx.translate(STORY_W / 2, ctaY + 50);
   ctx.rotate(-0.02);
-  pill(ctx, storyCta(cat), 0, -50, { bg: palette.cacao, fg: palette.crema, size: 54, padX: 54, h: 108, weight: 700 });
+  pill(ctx, adopted ? "¡Gracias por difundir! 🧡" : storyCta(cat), 0, -50, { bg: palette.cacao, fg: palette.crema, size: 54, padX: 54, h: 108, weight: 700 });
   ctx.restore();
 
   // Pie
@@ -299,7 +309,11 @@ export async function renderStory(cat: Cat, appUrl: string): Promise<Blob> {
   ctx.textBaseline = "alphabetic";
   ctx.font = font(500, 34);
   const shelter = cat.shelter?.displayName ? `${cat.shelter.displayName} · ` : "";
-  ctx.fillText(`${shelter}Postulate en MichiCare`, STORY_W / 2, ctaY + 175);
+  ctx.fillText(
+    adopted ? `${shelter}Hay más michis esperando en MichiCare` : `${shelter}Postulate en MichiCare`,
+    STORY_W / 2,
+    ctaY + 175
+  );
   ctx.font = font(600, 30);
   ctx.fillStyle = "rgba(255, 247, 238, 0.85)";
   ctx.fillText(appUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""), STORY_W / 2, ctaY + 220);

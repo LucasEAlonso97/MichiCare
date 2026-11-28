@@ -62,6 +62,10 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Historia de Instagram** (1080×1920) por michi: polaroid con foto, nombre, rasgos y llamado a la acción.
       Se comparte desde el celu (menú nativo) o se descarga.
 
+- [x] **Página pública del refugio** (`/refugio/<id>`): descripción, michis que buscan hogar y adoptados. Link para la bio de Instagram.
+- [x] Historia **"¡Fui adoptado!"** (fondo salvia) cuando el michi pasa a Adoptado.
+- [x] **"Esperando hogar hace X días"** en las tarjetas (desde 7 días), para que no queden olvidados.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo

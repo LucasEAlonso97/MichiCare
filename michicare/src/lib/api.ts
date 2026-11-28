@@ -346,3 +346,15 @@ export async function countUnreadNotifications(): Promise<number> {
 export async function markAllNotificationsRead(): Promise<void> {
   check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null));
 }
+
+// ───────────── Página pública del refugio ─────────────
+
+export type PublicShelter = { id: string; displayName: string; city: string | null; description: string | null };
+
+export async function getShelter(id: string): Promise<PublicShelter | null> {
+  const row = check<{ id: string; role: string; display_name: string; city: string | null; shelter_description: string | null } | null>(
+    await supabase.from("profiles").select("id, role, display_name, city, shelter_description").eq("id", id).maybeSingle()
+  );
+  if (!row || row.role !== "shelter") return null;
+  return { id: row.id, displayName: row.display_name, city: row.city, description: row.shelter_description };
+}

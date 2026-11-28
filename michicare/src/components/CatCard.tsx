@@ -20,6 +20,17 @@ export function catTraits(cat: Cat, max = 4): string[] {
 
 const LOGO = require("../assets/logo.png");
 
+export function waitingDays(cat: Cat): number {
+  if (cat.status === "adoptado") return 0;
+  return Math.floor((Date.now() - cat.createdAt) / 86_400_000);
+}
+
+function waitingLabel(days: number): string {
+  if (days < 60) return `${days} días`;
+  const m = Math.floor(days / 30);
+  return `${m} meses`;
+}
+
 export function CatCard({ cat, onPress, showStatus }: Props) {
   const photo = cat.photos[0];
   const traits = catTraits(cat, 3);
@@ -61,6 +72,9 @@ export function CatCard({ cat, onPress, showStatus }: Props) {
         <Text style={styles.meta}>
           {formatAge(cat.ageMonths)} · Busca {LOOKING_FOR_LABEL[cat.lookingFor].toLowerCase()}
         </Text>
+        {waitingDays(cat) >= 7 ? (
+          <Text style={styles.waiting}>⏳ Esperando hogar hace {waitingLabel(waitingDays(cat))}</Text>
+        ) : null}
 
         {traits.length ? (
           <View style={styles.traits}>
@@ -117,6 +131,7 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, fontSize: 22, fontWeight: "800", color: colorsTheme.text, letterSpacing: -0.3 },
   sex: { fontSize: 20, fontWeight: "800" },
   meta: { fontSize: 13, color: colorsTheme.muted },
+  waiting: { fontSize: 12, color: palette.terracotaDark, fontWeight: "700" },
   traits: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   trait: { backgroundColor: colorsTheme.accentLight, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   traitText: { fontSize: 12, color: palette.salviaDark, fontWeight: "600" },
