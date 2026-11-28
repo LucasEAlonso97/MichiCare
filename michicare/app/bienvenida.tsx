@@ -62,6 +62,10 @@ export default function Welcome() {
       <Pressable style={{ paddingVertical: 12 }} onPress={() => finish("/auth/login")}>
         <Text style={styles.link}>Ya tengo cuenta</Text>
       </Pressable>
+      <Text style={styles.legal}>
+        <Text onPress={() => router.push("/terminos")}>Términos</Text> ·{" "}
+        <Text onPress={() => router.push("/privacidad")}>Privacidad</Text>
+      </Text>
     </ScrollView>
   );
 }
@@ -86,4 +90,5 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 16, alignItems: "center", marginTop: 14 },
   primaryText: { color: "#fff", fontWeight: "800", fontSize: 16 },
   link: { color: colorsTheme.primary, fontWeight: "700", textAlign: "center" },
+  legal: { color: colorsTheme.muted, fontSize: 12, textAlign: "center", textDecorationLine: "underline" },
 });
