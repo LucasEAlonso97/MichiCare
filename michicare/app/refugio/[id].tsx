@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatCard } from "../../src/components/CatCard";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme, palette } from "../../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import { getShelter, listMyCats } from "../../src/lib/api";
@@ -70,7 +70,7 @@ export default function ShelterPublicPage() {
         </View>
         {Platform.OS === "web" ? (
           <Pressable style={styles.copyBtn} onPress={copyLink}>
-            <Text style={styles.copyText}>{copied ? "✓ Link copiado" : "🔗 Copiar link de esta página"}</Text>
+            <Text style={styles.copyText}>{copied ? "✓ Link copiado" : "Copiar link de esta página"}</Text>
           </Pressable>
         ) : null}
         {isOwner ? <Text style={styles.ownerHint}>Pegá este link en la bio de Instagram del refugio.</Text> : null}
@@ -171,12 +171,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
-  name: { fontSize: 26, fontWeight: "800", color: palette.crema, textAlign: "center" },
+  name: { fontSize: 26, fontFamily: fonts.title, color: palette.crema, textAlign: "center" },
   city: { color: palette.terracotaLight, fontWeight: "600" },
   desc: { color: palette.crema, textAlign: "center", lineHeight: 20, marginTop: 4 },
   stats: { flexDirection: "row", gap: 10, marginTop: 10 },
   stat: { backgroundColor: "rgba(255,247,238,0.18)", borderRadius: 14, paddingVertical: 8, paddingHorizontal: 16, alignItems: "center" },
-  statN: { color: palette.crema, fontSize: 22, fontWeight: "800" },
+  statN: { color: palette.crema, fontSize: 22, fontFamily: fonts.title },
   statLabel: { color: palette.terracotaLight, fontSize: 12, fontWeight: "600" },
   copyBtn: { backgroundColor: palette.miel, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 10 },
   copyText: { color: palette.cacao, fontWeight: "800" },
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   helpItem: { color: colorsTheme.text, fontSize: 14 },
   aliasBtn: { backgroundColor: palette.salvia, borderRadius: 12, padding: 12, marginTop: 6, alignItems: "center" },
   aliasText: { color: "#fff", fontWeight: "800" },
-  section: { fontSize: 18, fontWeight: "800", color: colorsTheme.text },
+  section: { fontSize: 18, fontFamily: fonts.title, color: colorsTheme.text },
   empty: { color: colorsTheme.muted },
   adoptedGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   adoptedItem: { width: "30%", gap: 4 },

@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../../src/components/Loading";
 import { PawRain } from "../../../src/components/PawRain";
 import { formStyles } from "../../../src/components/FormField";
-import { colorsTheme } from "../../../src/themes/colors";
+import { fonts, colorsTheme } from "../../../src/themes/colors";
 import { Housing, RequestType } from "../../../src/types/cat";
 import { useAuth } from "../../../src/lib/auth";
 import { createRequest, getCat, getShelter } from "../../../src/lib/api";
@@ -203,7 +203,7 @@ function Segmented<T extends string>({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text },
   text: { color: colorsTheme.text, lineHeight: 20 },
   muted: { color: colorsTheme.muted, fontSize: 13 },
   label: { fontSize: 12, fontWeight: "700", color: colorsTheme.tabText, marginTop: 8 },

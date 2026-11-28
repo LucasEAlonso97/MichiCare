@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { Loading } from "../../src/components/Loading";
 import { homeFor, useAuth } from "../../src/lib/auth";
@@ -62,7 +62,7 @@ export default function NewPassword() {
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, paddingTop: 48, gap: 12, backgroundColor: colorsTheme.bg },
   emoji: { fontSize: 48, textAlign: "center" },
-  title: { fontSize: 24, fontWeight: "800", color: colorsTheme.text, textAlign: "center" },
+  title: { fontSize: 24, fontFamily: fonts.title, color: colorsTheme.text, textAlign: "center" },
   text: { color: colorsTheme.text, lineHeight: 21 },
   card: { backgroundColor: colorsTheme.card, borderRadius: 18, borderWidth: 1, borderColor: colorsTheme.border, padding: 16, gap: 12 },
 });

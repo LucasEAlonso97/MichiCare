@@ -86,6 +86,14 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Ficha pública del michi** (`/michi/<id>`): se ve sin cuenta.
 - [x] **Tarjeta imprimible con QR** (A6) para ferias de adopción: foto, nombre, rasgos y QR a la ficha pública.
 
+### Diseño v2
+- [x] **Panel del refugio rediseñado**: encabezado con resumen, accesos rápidos, "Necesita tu atención"
+      (solicitudes, vacunas por vencer, fotos de seguimiento, michis que esperan hace mucho) y filtros por estado.
+- [x] **Íconos dibujados** (Ionicons) en botones y menús en lugar de emojis.
+- [x] **Fredoka** en los títulos (la misma letra de las historias).
+- [x] **Fotos livianas**: se achican a 1280 px y se comprimen antes de subir.
+- [x] **"Marcar como adoptado"** desde la solicitud aceptada (se registra a esa persona como adoptante).
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { colorsTheme } from "../themes/colors";
+import { Icon } from "./Icon";
 
 export function FavoriteButton({ active, onPress, size = 40 }: { active: boolean; onPress: () => void; size?: number }) {
   return (
@@ -16,14 +17,14 @@ export function FavoriteButton({ active, onPress, size = 40 }: { active: boolean
         pressed && { transform: [{ scale: 0.9 }] },
       ]}
     >
-      <Text style={{ fontSize: size * 0.48 }}>{active ? "❤️" : "🤍"}</Text>
+      <Icon name={active ? "heart" : "heart-outline"} size={size * 0.52} color={colorsTheme.primary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   btn: {
-    backgroundColor: "rgba(255,247,238,0.92)",
+    backgroundColor: "rgba(255,247,238,0.94)",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

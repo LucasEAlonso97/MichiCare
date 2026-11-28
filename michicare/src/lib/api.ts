@@ -1,3 +1,5 @@
+import { Image } from "react-native";
+import * as ImageManipulator from "expo-image-manipulator";
 import { supabase } from "./supabase";
 import {
   Followup,
@@ -101,7 +103,34 @@ function check<T>(res: { data: unknown; error: { message: string } | null }): T 
 
 const BUCKET = "cat-photos";
 
-async function uploadPhoto(userId: string, uri: string): Promise<string> {
+const MAX_PHOTO_SIDE = 1280;
+
+function imageSize(uri: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => Image.getSize(uri, (width, height) => resolve({ width, height }), () => resolve(null)));
+}
+
+/** Achica la foto (lado mayor ≤ 1280 px) y la pasa a JPEG comprimido. Las fotos del celu pesan 3-5 MB; así quedan en ~200 KB. */
+async function compressPhoto(uri: string): Promise<string> {
+  try {
+    const size = await imageSize(uri);
+    const actions: ImageManipulator.Action[] = [];
+    if (size && Math.max(size.width, size.height) > MAX_PHOTO_SIDE) {
+      actions.push({
+        resize: size.width >= size.height ? { width: MAX_PHOTO_SIDE } : { height: MAX_PHOTO_SIDE },
+      });
+    }
+    const out = await ImageManipulator.manipulateAsync(uri, actions, {
+      compress: 0.75,
+      format: ImageManipulator.SaveFormat.JPEG,
+    });
+    return out.uri;
+  } catch {
+    return uri; // si algo falla, se sube la original
+  }
+}
+
+async function uploadPhoto(userId: string, originalUri: string): Promise<string> {
+  const uri = await compressPhoto(originalUri);
   const blob = await (await fetch(uri)).blob();
   const type = blob.type || "image/jpeg";
   const ext = type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
@@ -158,6 +187,11 @@ export async function updateCat(shelterId: string, id: string, input: CatInput):
   check(await supabase.from("cats").update(toRow({ ...input, photos })).eq("id", id));
 }
 
+/** Marca al michi como adoptado por quien hizo esta solicitud (debe estar aceptada). */
+export async function markAdoptedBy(catId: string, adopterId: string): Promise<void> {
+  check(await supabase.from("cats").update({ status: "adoptado", adopter_id: adopterId }).eq("id", catId));
+}
+
 export async function setCatStatus(id: string, status: Cat["status"]): Promise<void> {
   check(await supabase.from("cats").update({ status }).eq("id", id));
 }
@@ -186,6 +220,8 @@ type ReqRow = {
     name: string;
     photos: string[];
     shelter_id: string;
+    status?: Cat["status"];
+    sex?: Cat["sex"];
     shelter?: { display_name: string } | null;
   } | null;
   applicant?: { display_name: string; city: string | null } | null;
@@ -210,6 +246,8 @@ function toRequest(r: ReqRow): AdoptionRequest {
           photos: r.cat.photos ?? [],
           shelterId: r.cat.shelter_id,
           shelterName: r.cat.shelter?.display_name,
+          status: r.cat.status,
+          sex: r.cat.sex,
         }
       : undefined,
     applicant: r.applicant
@@ -262,7 +300,7 @@ export async function listShelterRequests(shelterId: string): Promise<AdoptionRe
     await supabase
       .from("adoption_requests")
       .select(
-        `${REQ_COLUMNS}, cat:cats!inner(id, name, photos, shelter_id), applicant:profiles!adoption_requests_user_id_fkey(display_name, city)`
+        `${REQ_COLUMNS}, cat:cats!inner(id, name, photos, shelter_id, status, sex), applicant:profiles!adoption_requests_user_id_fkey(display_name, city)`
       )
       .eq("cat.shelter_id", shelterId)
       .order("created_at", { ascending: false })
@@ -527,4 +565,55 @@ export async function getFollowup(id: string): Promise<Followup | null> {
 export async function addFollowup(userId: string, catId: string, localUri: string, message: string): Promise<void> {
   const photoUrl = await uploadPhoto(userId, localUri);
   check(await supabase.from("followups").insert({ cat_id: catId, user_id: userId, photo_url: photoUrl, message: message.trim() }));
+}
+
+// ───────────── Panel del refugio: lo que necesita atención ─────────────
+
+export type AttentionItem =
+  | { kind: "health"; catId: string; catName: string; label: string; dueOn: string }
+  | { kind: "followup"; catId: string; catName: string; createdAt: number };
+
+/** Vacunas/controles que vencen en ≤14 días (o vencidos) y fotos de seguimiento de la última semana. */
+export async function listShelterAttention(shelterId: string): Promise<AttentionItem[]> {
+  const in14 = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+
+  const [health, fus] = await Promise.all([
+    supabase
+      .from("health_records")
+      .select("id, cat_id, kind, title, done_on, next_due, cat:cats!inner(name, shelter_id, status)")
+      .eq("cat.shelter_id", shelterId)
+      .neq("cat.status", "adoptado")
+      .order("done_on", { ascending: false }),
+    supabase
+      .from("followups")
+      .select("cat_id, created_at, cat:cats!inner(name, shelter_id)")
+      .eq("cat.shelter_id", shelterId)
+      .gte("created_at", weekAgo)
+      .order("created_at", { ascending: false }),
+  ]);
+  type H = { cat_id: string; kind: HealthKind; title: string; next_due: string | null; cat: { name: string } };
+  type F = { cat_id: string; created_at: string; cat: { name: string } };
+  const hRows = check<H[]>(health);
+  const fRows = check<F[]>(fus);
+
+  // Solo el registro más reciente de cada tipo por michi
+  const seen = new Set<string>();
+  const items: AttentionItem[] = [];
+  for (const h of hRows) {
+    const key = `${h.cat_id}:${h.kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (h.next_due && h.next_due <= in14)
+      items.push({ kind: "health", catId: h.cat_id, catName: h.cat.name, label: h.title || h.kind, dueOn: h.next_due });
+  }
+  items.sort((a, b) => (a.kind === "health" && b.kind === "health" ? a.dueOn.localeCompare(b.dueOn) : 0));
+
+  const fuSeen = new Set<string>();
+  for (const f of fRows) {
+    if (fuSeen.has(f.cat_id)) continue;
+    fuSeen.add(f.cat_id);
+    items.push({ kind: "followup", catId: f.cat_id, catName: f.cat.name, createdAt: new Date(f.created_at).getTime() });
+  }
+  return items;
 }

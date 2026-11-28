@@ -1,8 +1,9 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
-import { colorsTheme, palette } from "../themes/colors";
+import { fonts, colorsTheme, palette } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
 import { FavoriteButton } from "./FavoriteButton";
+import { Icon } from "./Icon";
 
 type Props = {
   cat: Cat;
@@ -67,7 +68,8 @@ export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }
         ) : null}
         {cat.photos.length > 1 ? (
           <View style={styles.photoCount}>
-            <Text style={styles.photoCountText}>📸 {cat.photos.length}</Text>
+            <Icon name="images-outline" size={13} color="#fff" />
+            <Text style={styles.photoCountText}>{cat.photos.length}</Text>
           </View>
         ) : null}
       </View>
@@ -85,7 +87,10 @@ export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }
           {formatAge(cat.ageMonths)} · Busca {LOOKING_FOR_LABEL[cat.lookingFor].toLowerCase()}
         </Text>
         {waitingDays(cat) >= 7 ? (
-          <Text style={styles.waiting}>⏳ Esperando hogar hace {waitingLabel(waitingDays(cat))}</Text>
+          <View style={styles.shelterRow}>
+            <Icon name="hourglass-outline" size={13} color={palette.terracotaDark} />
+            <Text style={styles.waiting}>Esperando hogar hace {waitingLabel(waitingDays(cat))}</Text>
+          </View>
         ) : null}
 
         {traits.length ? (
@@ -99,10 +104,13 @@ export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }
         ) : null}
 
         {cat.shelter ? (
-          <Text style={styles.shelter} numberOfLines={1}>
-            🏠 {cat.shelter.displayName}
-            {cat.shelter.city ? ` · ${cat.shelter.city}` : ""}
-          </Text>
+          <View style={styles.shelterRow}>
+            <Icon name="home-outline" size={13} color={colorsTheme.muted} />
+            <Text style={styles.shelter} numberOfLines={1}>
+              {cat.shelter.displayName}
+              {cat.shelter.city ? ` · ${cat.shelter.city}` : ""}
+            </Text>
+          </View>
         ) : null}
       </View>
     </Pressable>
@@ -137,16 +145,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   photoCountText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  shelterRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   body: { padding: 14, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { flexShrink: 1, fontSize: 22, fontWeight: "800", color: colorsTheme.text, letterSpacing: -0.3 },
-  sex: { fontSize: 20, fontWeight: "800" },
+  name: { flexShrink: 1, fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, letterSpacing: -0.3 },
+  sex: { fontSize: 20, fontFamily: fonts.title },
   meta: { fontSize: 13, color: colorsTheme.muted },
   waiting: { fontSize: 12, color: palette.terracotaDark, fontWeight: "700" },
   traits: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   trait: { backgroundColor: colorsTheme.accentLight, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   traitText: { fontSize: 12, color: palette.salviaDark, fontWeight: "600" },
-  shelter: { fontSize: 12, color: colorsTheme.muted, marginTop: 2 },
+  shelter: { fontSize: 12, color: colorsTheme.muted, flexShrink: 1 },
 });

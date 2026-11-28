@@ -58,3 +58,10 @@ export const requestColors = {
   aceptada: { bg: palette.salviaLight, fg: palette.salviaDark },
   rechazada: { bg: "#EFE6DF", fg: "#6B5750" },
 } as const;
+
+// Fredoka: la misma letra redondeada de las historias de Instagram, para títulos.
+export const fonts = {
+  title: "Fredoka_600SemiBold",
+  titleBold: "Fredoka_700Bold",
+  medium: "Fredoka_500Medium",
+} as const;

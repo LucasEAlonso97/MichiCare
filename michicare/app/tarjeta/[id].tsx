@@ -3,11 +3,12 @@ import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, 
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
-import { colorsTheme } from "../../src/themes/colors";
+import { fonts, colorsTheme } from "../../src/themes/colors";
 import { getCat } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 import { michiUrl } from "../../src/lib/links";
 import { downloadBlob, printCard, renderCard } from "../../src/lib/card";
+import { Icon } from "../../src/components/Icon";
 
 /** Tarjeta imprimible con QR para ferias y jornadas de adopción. */
 export default function CardScreen() {
@@ -51,7 +52,7 @@ export default function CardScreen() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
           <Text style={styles.link}>‹ Volver</Text>
         </Pressable>
-        <Text style={styles.title}>Tarjeta para ferias 🖨️</Text>
+        <Text style={styles.title}>Tarjeta para ferias</Text>
         <Text style={styles.muted}>
           Imprimila en tamaño A6 (un cuarto de hoja A4) y ponela al lado de {cat.name} en las jornadas de adopción. El
           QR lleva a su ficha pública.
@@ -75,14 +76,16 @@ export default function CardScreen() {
           disabled={!preview}
           onPress={() => preview && printCard(preview, `Tarjeta de ${cat.name}`)}
         >
-          <Text style={styles.primaryText}>🖨️ Imprimir</Text>
+          <Icon name="print-outline" size={19} color="#fff" />
+          <Text style={styles.primaryText}>Imprimir</Text>
         </Pressable>
         <Pressable
           style={[styles.secondaryBtn, !blob && { opacity: 0.5 }]}
           disabled={!blob}
           onPress={() => blob && downloadBlob(blob, fileName)}
         >
-          <Text style={styles.secondaryText}>⬇️ Descargar imagen</Text>
+          <Icon name="download-outline" size={19} color={colorsTheme.primary} />
+          <Text style={styles.secondaryText}>Descargar imagen</Text>
         </Pressable>
 
         <View style={styles.linkBox}>
@@ -99,7 +102,7 @@ export default function CardScreen() {
               } catch {}
             }}
           >
-            <Text style={styles.copy}>{copied ? "✓ Copiado" : "🔗 Copiar link"}</Text>
+            <Text style={styles.copy}>{copied ? "✓ Copiado" : "Copiar link"}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
-  title: { fontSize: 24, fontWeight: "800", color: colorsTheme.text, marginTop: 6 },
+  title: { fontSize: 24, fontFamily: fonts.title, color: colorsTheme.text, marginTop: 6 },
   muted: { color: colorsTheme.muted, lineHeight: 20 },
   previewWrap: {
     alignSelf: "center",
@@ -128,9 +131,9 @@ const styles = StyleSheet.create({
   preview: { width: "100%", height: "100%" },
   generating: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
   error: { color: colorsTheme.error, padding: 16, textAlign: "center" },
-  primaryBtn: { backgroundColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 15, alignItems: "center" },
+  primaryBtn: { backgroundColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   primaryText: { color: "#fff", fontWeight: "800", fontSize: 16 },
-  secondaryBtn: { borderWidth: 2, borderColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 13, alignItems: "center" },
+  secondaryBtn: { borderWidth: 2, borderColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   secondaryText: { color: colorsTheme.primary, fontWeight: "800", fontSize: 15 },
   linkBox: { backgroundColor: colorsTheme.card, borderRadius: 14, borderWidth: 1, borderColor: colorsTheme.border, padding: 12, gap: 6, marginTop: 6 },
   linkLabel: { color: colorsTheme.muted, fontSize: 12 },

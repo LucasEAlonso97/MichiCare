@@ -3,19 +3,20 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
-import { colorsTheme } from "../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../src/themes/colors";
+import { Icon, IconName } from "../src/components/Icon";
 import { AppNotification } from "../src/types/cat";
 import { useAuth } from "../src/lib/auth";
 import { listNotifications, markAllNotificationsRead } from "../src/lib/api";
 import { useLoad } from "../src/lib/useLoad";
 
-const ICON: Record<AppNotification["kind"], string> = {
-  request_new: "📨",
-  request_accepted: "🎉",
-  request_rejected: "🐾",
-  health_reminder: "🩺",
-  followup_request: "📸",
-  followup_new: "🏡",
+const ICON: Record<AppNotification["kind"], { name: IconName; color: string; bg: string }> = {
+  request_new: { name: "mail-unread-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
+  request_accepted: { name: "sparkles-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  request_rejected: { name: "paw-outline", color: "#6B5750", bg: "#EFE6DF" },
+  health_reminder: { name: "medkit-outline", color: "#8A5A0B", bg: palette.mielLight },
+  followup_request: { name: "camera-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
+  followup_new: { name: "home-outline", color: palette.salviaDark, bg: palette.salviaLight },
 };
 
 function timeAgo(ts: number) {
@@ -65,7 +66,9 @@ export default function Notifications() {
         ListEmptyComponent={<Text style={styles.empty}>No tenés notificaciones todavía.</Text>}
         renderItem={({ item: n }) => (
           <Pressable style={[styles.card, !n.read && styles.unread]} onPress={() => open(n)}>
-            <Text style={styles.icon}>{ICON[n.kind]}</Text>
+            <View style={[styles.iconWrap, { backgroundColor: ICON[n.kind].bg }]}>
+              <Icon name={ICON[n.kind].name} size={20} color={ICON[n.kind].color} />
+            </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.cardTitle}>{n.title}</Text>
               {n.body ? <Text style={styles.body}>{n.body}</Text> : null}
@@ -82,7 +85,7 @@ export default function Notifications() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg, paddingHorizontal: 16 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text, marginBottom: 12 },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, marginBottom: 12 },
   empty: { textAlign: "center", color: colorsTheme.muted, marginTop: 24 },
   card: {
     flexDirection: "row",
@@ -95,7 +98,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   unread: { backgroundColor: colorsTheme.primaryLight, borderColor: colorsTheme.primary },
-  icon: { fontSize: 20 },
+  iconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   cardTitle: { fontWeight: "800", color: colorsTheme.text },
   body: { color: colorsTheme.text, fontSize: 13 },
   time: { color: colorsTheme.muted, fontSize: 11, marginTop: 2 },

@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StyleSheet, Text } from "react-native";
 import { CatForm } from "../../../../src/components/CatForm";
 import { ErrorView, Loading } from "../../../../src/components/Loading";
-import { colorsTheme } from "../../../../src/themes/colors";
+import { fonts, colorsTheme } from "../../../../src/themes/colors";
 import { useAuth } from "../../../../src/lib/auth";
 import { getCat, updateCat } from "../../../../src/lib/api";
 import { useLoad } from "../../../../src/lib/useLoad";
@@ -38,5 +38,5 @@ export default function EditCat() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg },
-  title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text, paddingHorizontal: 16, paddingTop: 12 },
+  title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, paddingHorizontal: 16, paddingTop: 12 },
 });

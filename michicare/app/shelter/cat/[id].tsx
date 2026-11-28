@@ -9,6 +9,7 @@ import { CatStatus, STATUS_LABEL } from "../../../src/types/cat";
 import { deleteCat, getCat, setCatStatus } from "../../../src/lib/api";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
+import { Icon } from "../../../src/components/Icon";
 
 export default function ShelterCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,11 +52,13 @@ export default function ShelterCatDetail() {
           <ShareStoryButton catId={cat.id} adopted={cat.status === "adoptado"} />
           {cat.status !== "adoptado" ? (
             <Pressable style={styles.cardBtn} onPress={() => router.push(`/tarjeta/${cat.id}`)}>
-              <Text style={styles.cardText}>🖨️ Tarjeta con QR para ferias</Text>
+              <Icon name="qr-code-outline" size={18} color={colorsTheme.primary} />
+              <Text style={styles.cardText}>Tarjeta con QR para ferias</Text>
             </Pressable>
           ) : null}
           <Pressable style={styles.careBtn} onPress={() => router.push(`/cuidado/${cat.id}`)}>
-            <Text style={styles.careText}>🩺 Libreta sanitaria{cat.status === "adoptado" ? " y seguimiento" : ""}</Text>
+            <Icon name="medkit-outline" size={18} color={palette.salviaDark} />
+            <Text style={styles.careText}>Libreta sanitaria{cat.status === "adoptado" ? " y seguimiento" : ""}</Text>
           </Pressable>
 
           <Text style={catInfoStyles.section}>Estado</Text>
@@ -124,9 +127,9 @@ const styles = StyleSheet.create({
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, fontWeight: "700" },
   content: { padding: 16, gap: 6 },
-  cardBtn: { borderWidth: 2, borderColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 12, alignItems: "center" },
+  cardBtn: { borderWidth: 2, borderColor: colorsTheme.primary, borderRadius: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   cardText: { color: colorsTheme.primary, fontWeight: "800", fontSize: 15 },
-  careBtn: { backgroundColor: colorsTheme.accentLight, borderRadius: 16, paddingVertical: 13, alignItems: "center" },
+  careBtn: { backgroundColor: colorsTheme.accentLight, borderRadius: 16, paddingVertical: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   careText: { color: palette.salviaDark, fontWeight: "800", fontSize: 15 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statusChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },

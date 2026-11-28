@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { colorsTheme, palette } from "../../src/themes/colors";
+import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { useAuth } from "../../src/lib/auth";
 
@@ -71,8 +71,8 @@ export default function ForgotPassword() {
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, paddingTop: 32, gap: 12, backgroundColor: colorsTheme.bg },
   emoji: { fontSize: 48, textAlign: "center", marginTop: 12 },
-  title: { fontSize: 26, fontWeight: "800", color: colorsTheme.text, textAlign: "center" },
+  title: { fontSize: 26, fontFamily: fonts.title, color: colorsTheme.text, textAlign: "center" },
   card: { backgroundColor: colorsTheme.card, borderRadius: 18, borderWidth: 1, borderColor: colorsTheme.border, padding: 16, gap: 12 },
   text: { color: colorsTheme.text, lineHeight: 21 },
-  okTitle: { fontSize: 18, fontWeight: "800", color: palette.salviaDark },
+  okTitle: { fontSize: 18, fontFamily: fonts.title, color: palette.salviaDark },
 });
