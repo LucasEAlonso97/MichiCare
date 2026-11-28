@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import { useAuth } from "../../src/lib/auth";
 import { HeaderActions } from "../../src/components/HeaderActions";
 import {
   listFavoriteIds,
+  listMyAdoptedCats,
   listPublicCats,
   setFavorite,
 } from "../../src/lib/api";
@@ -38,6 +40,7 @@ export default function UserHome() {
   const { profile } = useAuth();
   const { data, error, loading, reload } = useLoad(listPublicCats, []);
   const { data: favs, setData: setFavs } = useLoad(listFavoriteIds, []);
+  const { data: myCats } = useLoad(() => listMyAdoptedCats(profile!.id), [profile?.id]);
   const [onlyFavs, setOnlyFavs] = useState(false);
   const toggleFav = async (catId: string) => {
     const on = !favs?.has(catId);
@@ -95,6 +98,29 @@ export default function UserHome() {
         </View>
         <HeaderActions />
       </View>
+
+      {myCats?.length ? (
+        <View style={styles.myCats}>
+          <Text style={styles.myCatsTitle}>Mis michis 🏡</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+            {myCats.map((c) => (
+              <Pressable key={c.id} style={styles.myCat} onPress={() => router.push(`/cuidado/${c.id}`)}>
+                {c.photos[0] ? (
+                  <Image source={{ uri: c.photos[0] }} style={styles.myCatPhoto} />
+                ) : (
+                  <View style={[styles.myCatPhoto, styles.myCatEmpty]}>
+                    <Text style={{ fontSize: 24 }}>🐱</Text>
+                  </View>
+                )}
+                <Text style={styles.myCatName} numberOfLines={1}>
+                  {c.name}
+                </Text>
+                <Text style={styles.myCatSub}>🩺 Libreta</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <Pressable
         style={styles.myRequests}
@@ -240,6 +266,13 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: colorsTheme.text },
   subtitle: { fontSize: 13, color: colorsTheme.muted, marginTop: 2 },
   link: { color: colorsTheme.primary, fontWeight: "700" },
+  myCats: { backgroundColor: colorsTheme.accentLight, borderRadius: 18, padding: 12, marginBottom: 12, gap: 8 },
+  myCatsTitle: { fontWeight: "800", color: colorsTheme.text, fontSize: 15 },
+  myCat: { width: 84, alignItems: "center", gap: 3 },
+  myCatPhoto: { width: 64, height: 64, borderRadius: 32 },
+  myCatEmpty: { backgroundColor: colorsTheme.primaryLight, alignItems: "center", justifyContent: "center" },
+  myCatName: { fontWeight: "800", color: colorsTheme.text, fontSize: 13 },
+  myCatSub: { fontSize: 11, color: colorsTheme.success, fontWeight: "700" },
   myRequests: {
     flexDirection: "row",
     justifyContent: "space-between",

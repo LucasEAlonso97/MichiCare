@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatDetails, CatHeader, CatPhotos, catInfoStyles } from "../../../src/components/CatInfo";
 import { ErrorView, Loading } from "../../../src/components/Loading";
-import { colorsTheme, statusColors } from "../../../src/themes/colors";
+import { colorsTheme, palette, statusColors } from "../../../src/themes/colors";
 import { CatStatus, STATUS_LABEL } from "../../../src/types/cat";
 import { deleteCat, getCat, setCatStatus } from "../../../src/lib/api";
 import { useLoad } from "../../../src/lib/useLoad";
@@ -49,6 +49,9 @@ export default function ShelterCatDetail() {
         <View style={styles.content}>
           <CatHeader cat={{ ...cat, shelter: undefined }} />
           <ShareStoryButton catId={cat.id} adopted={cat.status === "adoptado"} />
+          <Pressable style={styles.careBtn} onPress={() => router.push(`/cuidado/${cat.id}`)}>
+            <Text style={styles.careText}>🩺 Libreta sanitaria{cat.status === "adoptado" ? " y seguimiento" : ""}</Text>
+          </Pressable>
 
           <Text style={catInfoStyles.section}>Estado</Text>
           <View style={styles.statusRow}>
@@ -116,6 +119,8 @@ const styles = StyleSheet.create({
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, fontWeight: "700" },
   content: { padding: 16, gap: 6 },
+  careBtn: { backgroundColor: colorsTheme.accentLight, borderRadius: 16, paddingVertical: 13, alignItems: "center" },
+  careText: { color: palette.salviaDark, fontWeight: "800", fontSize: 15 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statusChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   statusChipText: { fontSize: 12, fontWeight: "700" },

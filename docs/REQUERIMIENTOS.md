@@ -70,6 +70,15 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Cómo ayudar**: el refugio carga sus necesidades y su alias para donar; se ven en su página pública.
 - [x] **Bienvenida** la primera vez: 3 pasos que explican cómo funciona.
 
+### Cuidado y salud
+- [x] **Libreta sanitaria**: vacunas, desparasitaciones, castración, controles (fecha + próxima dosis + notas).
+      La cargan el refugio y, una vez adoptado, la familia. Actualiza sola los datos de salud de la ficha.
+- [x] **Recordatorios**: tarea diaria (pg_cron, 9:00 AR) que avisa en la 🔔 14 días y 1 día antes de cada vencimiento.
+- [x] **Seguimiento post-adopción**: a los 7, 30 y 90 días se le pide una foto al adoptante; el refugio la recibe
+      y puede compartirla como historia **"Así está hoy"**.
+- [x] Al pasar a Adoptado se registra automáticamente quién adoptó (la solicitud de adopción aceptada).
+- [x] "Mis michis" en el inicio del adoptante.
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
