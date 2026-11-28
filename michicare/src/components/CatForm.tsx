@@ -75,9 +75,17 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
       {/* Fotos */}
       <Text style={styles.section}>Fotos</Text>
       <ScrollView horizontal contentContainerStyle={{ gap: 8 }} showsHorizontalScrollIndicator={false}>
-        {data.photos.map((uri) => (
+        {data.photos.map((uri, i) => (
           <View key={uri}>
-            <Image source={{ uri }} style={styles.thumb} />
+            <Pressable
+              onPress={() => i > 0 && set("photos", [uri, ...data.photos.filter((p) => p !== uri)])}
+              accessibilityLabel={i === 0 ? "Foto principal" : "Usar como foto principal"}
+            >
+              <Image source={{ uri }} style={[styles.thumb, i === 0 && styles.mainThumb]} />
+            </Pressable>
+            <Text style={[styles.thumbLabel, i === 0 && styles.thumbLabelMain]}>
+              {i === 0 ? "⭐ Principal" : "Tocá para destacar"}
+            </Text>
             <Pressable
               style={styles.removePhoto}
               onPress={() => set("photos", data.photos.filter((p) => p !== uri))}
@@ -247,6 +255,9 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 80, textAlignVertical: "top" },
   thumb: { width: 90, height: 90, borderRadius: 12 },
+  mainThumb: { borderWidth: 3, borderColor: colorsTheme.highlight },
+  thumbLabel: { fontSize: 9, color: colorsTheme.muted, textAlign: "center", marginTop: 3, width: 90 },
+  thumbLabelMain: { fontSize: 11, color: colorsTheme.text, fontWeight: "800" },
   addPhoto: {
     borderWidth: 2,
     borderStyle: "dashed",

@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatCard } from "../../src/components/CatCard";
+import { FadeIn } from "../../src/components/FadeIn";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { colorsTheme, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
@@ -110,8 +111,10 @@ export default function ShelterPanel() {
         data={visible}
         keyExtractor={(c) => c.id}
         contentContainerStyle={{ gap: 14, paddingBottom: 90 }}
-        renderItem={({ item }) => (
-          <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
+        renderItem={({ item, index }) => (
+          <FadeIn index={index}>
+            <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
+          </FadeIn>
         )}
         onRefresh={reload}
         refreshing={false}

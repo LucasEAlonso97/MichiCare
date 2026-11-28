@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../../src/components/Loading";
+import { PawRain } from "../../../src/components/PawRain";
 import { formStyles } from "../../../src/components/FormField";
 import { colorsTheme } from "../../../src/themes/colors";
 import { Housing, RequestType } from "../../../src/types/cat";
@@ -47,6 +48,7 @@ export default function NewRequest() {
   if (sent) {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: "center", padding: 24, gap: 14 }]}>
+        <PawRain />
         <Text style={styles.title}>¡Solicitud enviada! 🐾</Text>
         <Text style={styles.text}>
           {cat.shelter?.displayName ?? "El refugio"} va a revisar tu solicitud. Cuando la acepte, vas a ver sus
