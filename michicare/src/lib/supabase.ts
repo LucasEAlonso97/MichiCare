@@ -17,6 +17,14 @@ export const supabase = createClient(url, anonKey, {
     storage: Platform.OS === "web" ? undefined : AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // En la web, al volver desde un mail de Supabase (confirmación, etc.) toma la sesión del link.
+    detectSessionInUrl: Platform.OS === "web",
   },
 });
+
+/** URL a la que vuelven los links de los mails de Supabase (solo web). */
+export function authRedirectUrl(): string | undefined {
+  if (Platform.OS !== "web" || typeof document === "undefined") return undefined;
+  // document.baseURI respeta el <base href="/MichiCare/"> que pone el build de GitHub Pages.
+  return document.baseURI;
+}
