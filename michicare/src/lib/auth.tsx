@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 import type { Session } from "@supabase/supabase-js";
 import { authRedirectUrl, supabase } from "./supabase";
 import { Profile, UserRole } from "../types/cat";
+import { setErrorContext } from "./errors";
 
 export type SignUpData = {
   email: string;
@@ -90,6 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Sentry solo sabe el tipo de cuenta, nunca quién es
+  useEffect(() => setErrorContext(profile ? (profile.shelterId ? "refugio" : "adoptante") : null), [profile]);
 
   const loadSession = useCallback(async (s: Session | null) => {
     setSession(s);

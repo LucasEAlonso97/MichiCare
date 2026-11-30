@@ -15,7 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pruebas:
+    uses: ./.github/workflows/tests.yml
+
   build:
+    needs: pruebas
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,6 +28,8 @@ jobs:
       # Claves públicas de Supabase (la publishable key está pensada para estar en el cliente).
       EXPO_PUBLIC_SUPABASE_URL: https://gmzdeyecuhchuzosljcu.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_9et_F5nrSe8HTQ6VZ_FgPQ_TTUhvxRB
+      # Aviso de errores (opcional): si cargás el secreto SENTRY_DSN en GitHub, se activa solo.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

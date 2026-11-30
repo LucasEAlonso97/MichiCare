@@ -131,6 +131,20 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
   celu con "Agregar a pantalla de inicio". Se publica sola con cada push a `main` (`.github/workflows/deploy-web.yml`).
 - Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
 
+### Pruebas automáticas (`.github/workflows/tests.yml`)
+Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
+- **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
+  y comprueba 43 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
+- **Pantallas** (`michicare/e2e/`, Playwright): 11 recorridos con Supabase simulado (bienvenida, registro con términos,
+  ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos).
+  Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.
+
+### Aviso de errores (Sentry)
+- Si en GitHub existe el secreto `SENTRY_DSN`, la web avisa cada error a Sentry (plan gratis). Sin el secreto, no hace nada.
+- No se manda nada personal: ni mail, ni id, ni IP; solo el tipo de cuenta (refugio/adoptante/sin cuenta).
+- Si una pantalla se rompe, se ve "Uy, algo se rompió 🙀" con botón Reintentar, en vez de una pantalla en blanco.
+
 ## Post-MVP
 - Borrar del Storage las fotos que se quitan de un gatito.
 - Aprobación/verificación de refugios.
