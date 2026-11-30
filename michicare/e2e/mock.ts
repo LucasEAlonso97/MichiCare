@@ -109,6 +109,7 @@ export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
         },
       ]);
     if (url.includes("/rpc/invite_foster")) return json(route, null);
+    if (url.includes("/rpc/push_public_key")) return json(route, "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U");
     if (url.includes("/rpc/")) return json(route, []);
 
     if (url.includes("/rest/v1/profiles"))

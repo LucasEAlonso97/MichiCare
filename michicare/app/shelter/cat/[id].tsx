@@ -10,9 +10,12 @@ import { deleteCat, getCat, setCatStatus } from "../../../src/lib/api";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
 import { Icon } from "../../../src/components/Icon";
+import { ShareCatButtons } from "../../../src/components/ShareCatButtons";
+import { useAuth } from "../../../src/lib/auth";
 
 export default function ShelterCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useAuth();
   const { data: cat, loading, error, reload, setData } = useLoad(() => getCat(id), [id]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -49,6 +52,7 @@ export default function ShelterCatDetail() {
 
         <View style={styles.content}>
           <CatHeader cat={{ ...cat, shelter: undefined }} />
+          <ShareCatButtons cat={cat} shelterName={profile?.shelterName} />
           <ShareStoryButton catId={cat.id} adopted={cat.status === "adoptado"} />
           {cat.status !== "adoptado" ? (
             <Pressable style={styles.cardBtn} onPress={() => router.push(`/tarjeta/${cat.id}`)}>

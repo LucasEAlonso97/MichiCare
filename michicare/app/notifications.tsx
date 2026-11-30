@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
 import { fonts, colorsTheme, palette } from "../src/themes/colors";
 import { Icon, IconName } from "../src/components/Icon";
+import { PushCard } from "../src/components/PushCard";
 import { AppNotification } from "../src/types/cat";
 import { useAuth } from "../src/lib/auth";
 import { listNotifications, markAllNotificationsRead } from "../src/lib/api";
@@ -68,6 +69,9 @@ export default function Notifications() {
         <Text style={styles.link}>‹ Volver</Text>
       </Pressable>
       <Text style={styles.title}>Notificaciones</Text>
+      <View style={{ marginBottom: 12 }}>
+        <PushCard variant="full" />
+      </View>
 
       <FlatList
         data={data ?? []}

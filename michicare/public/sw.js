@@ -1,6 +1,6 @@
 // Service worker mínimo: hace que la web app sea instalable y cachea la "cáscara"
 // para que abra rápido. Los datos (Supabase) siempre van a la red.
-const CACHE = "michicare-v1";
+const CACHE = "michicare-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -45,5 +45,43 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
     )
+  );
+});
+
+// ───────────── Notificaciones push ─────────────
+// Las manda la función send-push de Supabase con { title, body, url, tag }.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: "MichiCare", body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "MichiCare", {
+      body: data.body || "",
+      tag: data.tag,
+      icon: "icons/icon-192.png",
+      badge: "icons/icon-192.png",
+      lang: "es-AR",
+      data: { url: data.url || "notifications" },
+    })
+  );
+});
+
+// Al tocar la notificación: si la app está abierta la trae al frente, si no la abre.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data && event.notification.data.url ? event.notification.data.url : "notifications", self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.registration.scope) && "focus" in c) {
+          c.navigate(target).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });

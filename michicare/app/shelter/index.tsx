@@ -6,6 +6,7 @@ import { CatCard, waitingDays } from "../../src/components/CatCard";
 import { FadeIn } from "../../src/components/FadeIn";
 import { Icon, IconName } from "../../src/components/Icon";
 import { ErrorView, Loading } from "../../src/components/Loading";
+import { PushCard } from "../../src/components/PushCard";
 import { HeaderActions } from "../../src/components/HeaderActions";
 import { colorsTheme, fonts, palette, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
@@ -277,6 +278,10 @@ export default function ShelterPanel() {
             </Text>
           </Pressable>
         ))}
+      </View>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
+        <PushCard />
       </View>
 
       {/* Necesita tu atención */}

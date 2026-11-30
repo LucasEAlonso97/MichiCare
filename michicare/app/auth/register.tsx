@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { fonts, colorsTheme } from "../../src/themes/colors";
+import { ZoneField } from "../../src/components/ZonePicker";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { homeFor, useAuth } from "../../src/lib/auth";
 import { UserRole } from "../../src/types/cat";
@@ -89,12 +90,7 @@ export default function Register() {
             onChangeText={setDisplayName}
             placeholder={isShelter ? "Ej: Refugio Patitas" : "Tu nombre"}
           />
-          <FormField
-            label="Ciudad / zona *"
-            value={city}
-            onChangeText={setCity}
-            placeholder="Ej: Palermo, CABA"
-          />
+          <ZoneField label="Zona *" value={city} onChange={setCity} />
           <FormField
             label="Teléfono / WhatsApp *"
             value={phone}
