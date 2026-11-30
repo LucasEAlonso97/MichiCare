@@ -11,6 +11,8 @@ type Props = {
   showStatus?: boolean;
   favorite?: boolean;
   onToggleFavorite?: () => void;
+  /** Solo para el refugio: visitas de la semana y cuántos la guardaron. */
+  stats?: { views7d: number; favorites: number };
 };
 
 /** Rasgos lindos para mostrar como chips (en tarjeta e historia). */
@@ -39,7 +41,7 @@ function waitingLabel(days: number): string {
   return `${m} meses`;
 }
 
-export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }: Props) {
+export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite, stats }: Props) {
   const photo = cat.photos[0];
   const traits = catTraits(cat, 3);
   const isFemale = cat.sex === "hembra";
@@ -103,6 +105,20 @@ export function CatCard({ cat, onPress, showStatus, favorite, onToggleFavorite }
           </View>
         ) : null}
 
+        {stats ? (
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Icon name="eye-outline" size={14} color={colorsTheme.tabText} />
+              <Text style={styles.statText}>
+                {stats.views7d} {stats.views7d === 1 ? "visita" : "visitas"} esta semana
+              </Text>
+            </View>
+            <View style={styles.stat}>
+              <Icon name="heart" size={13} color={palette.terracota} />
+              <Text style={styles.statText}>{stats.favorites}</Text>
+            </View>
+          </View>
+        ) : null}
         {cat.shelter ? (
           <View style={styles.shelterRow}>
             <Icon name="home-outline" size={13} color={colorsTheme.muted} />
@@ -150,6 +166,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   photoCountText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  statsRow: { flexDirection: "row", gap: 12, marginTop: 4, paddingTop: 8, borderTopWidth: 1, borderColor: colorsTheme.border },
+  stat: { flexDirection: "row", alignItems: "center", gap: 4 },
+  statText: { fontSize: 12, color: colorsTheme.tabText, fontWeight: "700" },
   shelterRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   body: { padding: 14, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },

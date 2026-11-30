@@ -10,7 +10,17 @@ import { HeaderActions } from "../../src/components/HeaderActions";
 import { colorsTheme, fonts, palette, statusColors } from "../../src/themes/colors";
 import { CatStatus, sortByPriority, STATUS_LABEL } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
-import { AttentionItem, listMyCats, listShelterAttention, listShelterRequests } from "../../src/lib/api";
+import {
+  AttentionItem,
+  CatStats,
+  listMyCats,
+  listShelterAttention,
+  listShelterRequests,
+  shelterCatStats,
+  shelterTeam,
+} from "../../src/lib/api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { FirstSteps, sharedKey, Step } from "../../src/components/FirstSteps";
 import { useLoad } from "../../src/lib/useLoad";
 import { daysUntil, relativeDays } from "../../src/lib/dates";
 
@@ -21,14 +31,26 @@ type Attention = { key: string; icon: IconName; color: string; bg: string; text:
 
 export default function ShelterPanel() {
   const { profile } = useAuth();
-  const shelterId = profile!.id;
+  const shelterId = profile!.shelterId!;
   const { data, error, loading, reload } = useLoad(async () => {
     const [cats, requests, attention] = await Promise.all([
       listMyCats(shelterId),
       listShelterRequests(shelterId),
       listShelterAttention(shelterId).catch(() => [] as AttentionItem[]),
     ]);
-    return { cats, pending: requests.filter((r) => r.status === "pendiente").length, attention };
+    const [stats, team, shared] = await Promise.all([
+      shelterCatStats(shelterId).catch(() => ({}) as Record<string, CatStats>),
+      shelterTeam(shelterId).catch(() => []),
+      AsyncStorage.getItem(sharedKey(shelterId)).catch(() => null),
+    ]);
+    return {
+      cats,
+      pending: requests.filter((r) => r.status === "pendiente").length,
+      attention,
+      stats,
+      teamSize: team.length,
+      shared: shared === "1",
+    };
   }, [shelterId]);
   const cats = useMemo(() => data?.cats ?? [], [data]);
   const pending = data?.pending ?? 0;
@@ -119,7 +141,52 @@ export default function ShelterPanel() {
       color: palette.salviaDark,
       onPress: () => router.push(`/refugio/${shelterId}`),
     },
-    { icon: "heart-circle-outline", label: "Cómo ayudar", bg: palette.mielLight, color: "#8A5A0B", onPress: () => router.push("/profile") },
+    { icon: "people-outline", label: "Equipo", bg: palette.mielLight, color: "#8A5A0B", onPress: () => router.push("/shelter/equipo") },
+  ];
+
+  const firstSteps: Step[] = [
+    {
+      key: "perfil",
+      label: "Completá el perfil del refugio",
+      hint: "Una descripción y tu zona generan confianza",
+      done: !!profile!.shelterDescription && !!profile!.city,
+      onPress: () => router.push("/profile"),
+    },
+    {
+      key: "michi",
+      label: "Cargá tu primer michi",
+      hint: "Empezá por el que más necesita hogar",
+      done: cats.length > 0,
+      onPress: () => router.push("/shelter/cat/new"),
+    },
+    {
+      key: "fotos",
+      label: "Sumale fotos lindas",
+      hint: "Las fichas con foto reciben muchas más solicitudes",
+      done: cats.some((c) => c.photos.length > 0),
+      onPress: () => (cats[0] ? router.push(`/shelter/cat/edit/${cats[0].id}`) : router.push("/shelter/cat/new")),
+    },
+    {
+      key: "ayuda",
+      label: "Contá cómo ayudar",
+      hint: "Qué necesitan y el alias para donar",
+      done: !!profile!.shelterNeeds || !!profile!.donationAlias,
+      onPress: () => router.push("/profile"),
+    },
+    {
+      key: "compartir",
+      label: "Compartí tu página en Instagram",
+      hint: "Ponela en la bio para que te encuentren",
+      done: !!data?.shared,
+      onPress: () => router.push(`/refugio/${shelterId}`),
+    },
+    {
+      key: "equipo",
+      label: "Invitá a tu equipo",
+      hint: "Que los voluntarios usen su propia cuenta",
+      done: (data?.teamSize ?? 0) > 0,
+      onPress: () => router.push("/shelter/equipo"),
+    },
   ];
 
   const header = (
@@ -136,8 +203,14 @@ export default function ShelterPanel() {
           <HeaderActions onColor />
         </View>
         <Text style={styles.name} numberOfLines={2}>
-          {profile!.displayName || "Refugio"}
+          {profile!.shelterName || "Refugio"}
         </Text>
+        {!profile!.isShelterOwner ? (
+          <Pressable style={styles.volunteerChip} onPress={() => router.push("/user")}>
+            <Icon name="people-outline" size={14} color={palette.cacao} />
+            <Text style={styles.volunteerText}>Sos voluntarix · Ver michis como adoptante ›</Text>
+          </Pressable>
+        ) : null}
         {typeof summary === "string" ? (
           <Text style={styles.summary}>{summary}</Text>
         ) : (
@@ -147,7 +220,7 @@ export default function ShelterPanel() {
         )}
       </View>
 
-      {!profile!.verified ? (
+      {!profile!.shelterVerified ? (
         <View style={styles.reviewBanner}>
           <Icon name="hourglass-outline" size={20} color="#8A5A0B" />
           <View style={{ flex: 1 }}>
@@ -207,6 +280,8 @@ export default function ShelterPanel() {
         </View>
       ) : null}
 
+      {profile!.isShelterOwner ? <FirstSteps shelterId={shelterId} steps={firstSteps} /> : null}
+
       {/* Filtros por estado */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Tus michis</Text>
@@ -240,7 +315,12 @@ export default function ShelterPanel() {
         renderItem={({ item, index }) => (
           <View style={{ paddingHorizontal: 16 }}>
             <FadeIn index={index}>
-              <CatCard cat={item} showStatus onPress={() => router.push(`/shelter/cat/${item.id}`)} />
+              <CatCard
+                cat={item}
+                showStatus
+                stats={data?.stats[item.id]}
+                onPress={() => router.push(`/shelter/cat/${item.id}`)}
+              />
             </FadeIn>
           </View>
         )}
@@ -308,6 +388,18 @@ const styles = StyleSheet.create({
   },
   hello: { color: palette.terracotaLight, fontSize: 15, fontFamily: fonts.medium },
   name: { color: palette.crema, fontSize: 26, fontFamily: fonts.title, marginTop: 12 },
+  volunteerChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: palette.crema,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginTop: 6,
+  },
+  volunteerText: { color: palette.cacao, fontWeight: "800", fontSize: 12 },
   summary: { color: palette.crema, fontSize: 17, marginTop: 4, fontFamily: fonts.medium, lineHeight: 26 },
   summaryTag: { backgroundColor: palette.miel, color: palette.cacao, fontFamily: fonts.title, borderRadius: 6 },
   reviewBanner: {

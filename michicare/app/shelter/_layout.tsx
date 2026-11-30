@@ -6,6 +6,6 @@ export default function ShelterLayout() {
   const { loading, profile } = useAuth();
   if (loading) return <Loading />;
   if (!profile) return <Redirect href="/auth/login" />;
-  if (profile.role !== "shelter") return <Redirect href={homeFor(profile.role)} />;
+  if (!profile.shelterId) return <Redirect href={homeFor(profile)} />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

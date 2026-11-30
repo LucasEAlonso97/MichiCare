@@ -14,7 +14,7 @@ export default function NewCat() {
       <CatForm
         submitLabel="Guardar gatito"
         onSubmit={async (data) => {
-          await createCat(profile!.id, data);
+          await createCat(profile!.shelterId!, profile!.id, data);
           router.back();
         }}
         onCancel={() => router.back()}

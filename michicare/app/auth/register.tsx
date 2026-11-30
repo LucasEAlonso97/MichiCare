@@ -41,7 +41,7 @@ export default function Register() {
         password,
       });
       if (res === "confirm_email") setNeedsConfirm(true);
-      else router.replace(homeFor(res.role));
+      else router.replace("/");
     } catch (e) {
       setError((e as Error).message);
     } finally {

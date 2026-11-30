@@ -36,7 +36,7 @@ export default function NewPassword() {
     setBusy(true);
     try {
       await updatePassword(pw);
-      router.replace(profile ? homeFor(profile.role) : "/");
+      router.replace(profile ? homeFor(profile) : "/");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

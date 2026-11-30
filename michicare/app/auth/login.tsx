@@ -19,7 +19,7 @@ export default function Login() {
     setBusy(true);
     try {
       const profile = await signIn(email, password);
-      router.replace(homeFor(profile.role));
+      router.replace("/");
     } catch (e) {
       setError((e as Error).message);
     } finally {

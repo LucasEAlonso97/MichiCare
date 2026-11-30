@@ -11,6 +11,7 @@ import { getShelter, listMyCats } from "../../src/lib/api";
 import { useLoad } from "../../src/lib/useLoad";
 import { VerifiedBadge } from "../../src/components/VerifiedBadge";
 import { ReportLink } from "../../src/components/ReportLink";
+import { markShared } from "../../src/components/FirstSteps";
 
 const LOGO = require("../../src/assets/logo.png");
 
@@ -32,7 +33,8 @@ export default function ShelterPublicPage() {
   const { shelter, cats } = data;
   const waiting = sortByPriority(cats.filter((c) => c.status !== "adoptado"));
   const adopted = cats.filter((c) => c.status === "adoptado");
-  const isOwner = profile?.id === shelter.id;
+  const isOwner = !!profile?.shelterId && profile.shelterId === shelter.id;
+  if (isOwner) markShared(shelter.id);
   const catHref = (catId: string) => (isOwner ? `/shelter/cat/${catId}` : profile ? `/user/cat/${catId}` : "/auth/register");
 
   const copyLink = async () => {

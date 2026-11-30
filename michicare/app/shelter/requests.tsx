@@ -17,7 +17,7 @@ type Tab = "pendiente" | "resueltas";
 
 export default function ShelterRequests() {
   const { profile } = useAuth();
-  const shelterId = profile!.id;
+  const shelterId = profile!.shelterId!;
   const { data, error, loading, reload } = useLoad(async () => {
     const requests = await listShelterRequests(shelterId);
     const contacts = await listContacts(requests.map((r) => r.userId));

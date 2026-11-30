@@ -44,6 +44,12 @@ export type Profile = {
   adoptionCommitments: string | null;
   verified: boolean;
   isAdmin: boolean;
+  /** Refugio que gestiona: el propio (cuenta de refugio) o del que es voluntarix. */
+  shelterId: string | null;
+  shelterName: string | null;
+  shelterVerified: boolean;
+  /** true si es la cuenta del refugio (no un voluntarix). */
+  isShelterOwner: boolean;
 };
 
 export type NotificationKind =

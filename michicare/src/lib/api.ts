@@ -178,13 +178,14 @@ export async function getCat(id: string): Promise<Cat | null> {
   return row ? toCat(row) : null;
 }
 
-export async function createCat(shelterId: string, input: CatInput): Promise<void> {
-  const photos = await resolvePhotos(shelterId, input.photos);
+/** `uploaderId`: quien carga (las fotos van a su carpeta; puede ser un voluntarix). */
+export async function createCat(shelterId: string, uploaderId: string, input: CatInput): Promise<void> {
+  const photos = await resolvePhotos(uploaderId, input.photos);
   check(await supabase.from("cats").insert({ ...toRow({ ...input, photos }), shelter_id: shelterId }));
 }
 
-export async function updateCat(shelterId: string, id: string, input: CatInput): Promise<void> {
-  const photos = await resolvePhotos(shelterId, input.photos);
+export async function updateCat(uploaderId: string, id: string, input: CatInput): Promise<void> {
+  const photos = await resolvePhotos(uploaderId, input.photos);
   check(await supabase.from("cats").update(toRow({ ...input, photos })).eq("id", id));
 }
 
@@ -749,4 +750,58 @@ export async function adminReports(): Promise<AdminReport[]> {
 
 export async function adminResolveReport(id: string, status: "resuelta" | "descartada"): Promise<void> {
   check(await supabase.from("reports").update({ status, resolved_at: new Date().toISOString() }).eq("id", id));
+}
+
+// ───────────── Equipo del refugio ─────────────
+
+export type TeamMember = { userId: string; displayName: string; email: string | null; joinedAt: number };
+
+export async function shelterTeam(shelterId: string): Promise<TeamMember[]> {
+  type Row = { user_id: string; display_name: string; email: string | null; joined_at: string };
+  const rows = check<Row[]>(await supabase.rpc("shelter_team", { p_shelter: shelterId }));
+  return rows.map((r) => ({ userId: r.user_id, displayName: r.display_name, email: r.email, joinedAt: new Date(r.joined_at).getTime() }));
+}
+
+export async function createInvite(): Promise<string> {
+  return check<string>(await supabase.rpc("create_shelter_invite"));
+}
+
+export async function inviteInfo(code: string): Promise<{ shelterId: string; shelterName: string; valid: boolean } | null> {
+  const rows = check<{ shelter_id: string; shelter_name: string; valid: boolean }[]>(
+    await supabase.rpc("invite_info", { p_code: code })
+  );
+  const r = rows[0];
+  return r ? { shelterId: r.shelter_id, shelterName: r.shelter_name, valid: r.valid } : null;
+}
+
+export async function joinShelter(code: string): Promise<void> {
+  check(await supabase.rpc("join_shelter", { p_code: code }));
+}
+
+export async function removeMember(shelterId: string, userId: string): Promise<void> {
+  check(await supabase.from("shelter_members").delete().eq("shelter_id", shelterId).eq("user_id", userId));
+}
+
+// ───────────── Visitas por michi ─────────────
+
+const viewed = new Set<string>();
+
+/** Cuenta una visita a la ficha (una por michi por sesión; las del propio refugio no cuentan). */
+export function registerCatView(catId: string) {
+  if (viewed.has(catId)) return;
+  viewed.add(catId);
+  supabase.rpc("register_cat_view", { p_cat: catId }).then(
+    () => {},
+    () => {}
+  );
+}
+
+export type CatStats = { views7d: number; viewsTotal: number; favorites: number };
+
+export async function shelterCatStats(shelterId: string): Promise<Record<string, CatStats>> {
+  type Row = { cat_id: string; views_7d: number; views_total: number; favorites: number };
+  const rows = check<Row[]>(await supabase.rpc("shelter_cat_stats", { p_shelter: shelterId }));
+  return Object.fromEntries(
+    rows.map((r) => [r.cat_id, { views7d: Number(r.views_7d), viewsTotal: Number(r.views_total), favorites: Number(r.favorites) }])
+  );
 }
