@@ -13,6 +13,7 @@ import { useAuth } from "../../src/lib/auth";
 import {
   AttentionItem,
   CatStats,
+  listFosterHomes,
   listMyCats,
   listShelterAttention,
   listShelterRequests,
@@ -38,10 +39,11 @@ export default function ShelterPanel() {
       listShelterRequests(shelterId),
       listShelterAttention(shelterId).catch(() => [] as AttentionItem[]),
     ]);
-    const [stats, team, shared] = await Promise.all([
+    const [stats, team, shared, fosters] = await Promise.all([
       shelterCatStats(shelterId).catch(() => ({}) as Record<string, CatStats>),
       shelterTeam(shelterId).catch(() => []),
       AsyncStorage.getItem(sharedKey(shelterId)).catch(() => null),
+      profile!.shelterVerified ? listFosterHomes().then((h) => h.length).catch(() => 0) : Promise.resolve(0),
     ]);
     return {
       cats,
@@ -50,6 +52,7 @@ export default function ShelterPanel() {
       stats,
       teamSize: team.length,
       shared: shared === "1",
+      fosters,
     };
   }, [shelterId]);
   const cats = useMemo(() => data?.cats ?? [], [data]);
@@ -97,6 +100,17 @@ export default function ShelterPanel() {
         });
       }
     }
+    // Michis urgentes que buscan tránsito y hay gente ofreciéndose
+    const urgentFoster = cats.find((c) => c.status === "disponible" && c.urgency === "alta" && c.lookingFor !== "adopcion");
+    if (urgentFoster && data?.fosters)
+      list.push({
+        key: `t-${urgentFoster.id}`,
+        icon: "home-outline",
+        color: palette.salviaDark,
+        bg: palette.salviaLight,
+        text: `${data.fosters === 1 ? "Hay 1 hogar de tránsito disponible" : `Hay ${data.fosters} hogares de tránsito disponibles`}. ¿Le pedimos ayuda para ${urgentFoster.name}?`,
+        onPress: () => router.push("/shelter/transitos"),
+      });
     const longWait = cats.filter((c) => waitingDays(c) >= 30).sort((a, b) => waitingDays(b) - waitingDays(a))[0];
     if (longWait)
       list.push({
@@ -142,6 +156,14 @@ export default function ShelterPanel() {
       onPress: () => router.push(`/refugio/${shelterId}`),
     },
     { icon: "people-outline", label: "Equipo", bg: palette.mielLight, color: "#8A5A0B", onPress: () => router.push("/shelter/equipo") },
+    {
+      icon: "home-outline",
+      label: "Tránsitos",
+      bg: palette.salviaLight,
+      color: palette.salviaDark,
+      badge: data?.fosters || undefined,
+      onPress: () => router.push("/shelter/transitos"),
+    },
   ];
 
   const firstSteps: Step[] = [
@@ -449,7 +471,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   actionBadgeText: { color: "#fff", fontSize: 10, fontWeight: "900" },
-  actionLabel: { fontSize: 12, color: colorsTheme.text, fontWeight: "700" },
+  actionLabel: { fontSize: 11, color: colorsTheme.text, fontWeight: "700" },
   section: { paddingHorizontal: 16, marginTop: 20, gap: 8 },
   sectionTitle: { fontSize: 17, color: colorsTheme.text, fontFamily: fonts.title },
   attention: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },

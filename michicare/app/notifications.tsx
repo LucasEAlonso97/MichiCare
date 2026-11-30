@@ -20,7 +20,12 @@ const ICON: Record<AppNotification["kind"], { name: IconName; color: string; bg:
   shelter_verified: { name: "shield-checkmark-outline", color: palette.salviaDark, bg: palette.salviaLight },
   admin_new_shelter: { name: "storefront-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
   admin_new_report: { name: "flag-outline", color: colorsTheme.error, bg: colorsTheme.errorBg },
+  team_joined: { name: "people-outline", color: "#8A5A0B", bg: palette.mielLight },
+  cat_alert: { name: "notifications-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
+  foster_invite: { name: "home-outline", color: palette.salviaDark, bg: palette.salviaLight },
 };
+// Por si la base suma un tipo nuevo antes que la app: que no se rompa la pantalla
+const DEFAULT_ICON = { name: "notifications-outline" as IconName, color: palette.cacao, bg: palette.mielLight };
 
 function timeAgo(ts: number) {
   const min = Math.round((Date.now() - ts) / 60000);
@@ -52,6 +57,8 @@ export default function Notifications() {
     else if (n.kind === "request_accepted" || n.kind === "request_rejected") router.push("/user/requests");
     else if (n.kind === "admin_new_shelter" || n.kind === "admin_new_report") router.push("/admin");
     else if (n.kind === "shelter_verified") router.push("/shelter");
+    else if (n.kind === "team_joined") router.push("/shelter/equipo");
+    else if ((n.kind === "cat_alert" || n.kind === "foster_invite") && n.catId) router.push(`/user/cat/${n.catId}`);
     else if (n.catId) router.push(`/cuidado/${n.catId}`);
   };
 
@@ -71,8 +78,8 @@ export default function Notifications() {
         ListEmptyComponent={<Text style={styles.empty}>No tenés notificaciones todavía.</Text>}
         renderItem={({ item: n }) => (
           <Pressable style={[styles.card, !n.read && styles.unread]} onPress={() => open(n)}>
-            <View style={[styles.iconWrap, { backgroundColor: ICON[n.kind].bg }]}>
-              <Icon name={ICON[n.kind].name} size={20} color={ICON[n.kind].color} />
+            <View style={[styles.iconWrap, { backgroundColor: (ICON[n.kind] ?? DEFAULT_ICON).bg }]}>
+              <Icon name={(ICON[n.kind] ?? DEFAULT_ICON).name} size={20} color={(ICON[n.kind] ?? DEFAULT_ICON).color} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.cardTitle}>{n.title}</Text>

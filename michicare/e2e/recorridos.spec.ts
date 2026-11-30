@@ -99,3 +99,64 @@ test.describe("Adoptante", () => {
     await expect(page).toHaveURL(/\/user/);
   });
 });
+
+test.describe("Avisos, tránsitos y edad", () => {
+  test("el adoptante activa avisos para su zona", async ({ page }) => {
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.getByLabel("Avisos de michis nuevos").click();
+    await expect(page.getByText("Avisame de michis nuevos")).toBeVisible();
+    await page.getByRole("checkbox", { name: "CABA" }).click();
+    await page.getByText("Adoptar", { exact: true }).click();
+    await page.getByText("Solo los urgentes").click();
+    await expect(page.getByText("CABA · adopción · solo urgentes")).toBeVisible();
+    await page.getByText("Activar avisos").click();
+    await expect(page.getByText("¡Listo! Te vamos a avisar")).toBeVisible();
+    const saved = calls.find((c) => c.url.includes("/cat_alerts"));
+    expect(JSON.parse(saved!.body)).toMatchObject({ zones: ["CABA"], looking_for: "adopcion", only_urgent: true, active: true });
+  });
+
+  test("el adoptante se ofrece como tránsito", async ({ page }) => {
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.getByLabel("Ofrecerme como tránsito").click();
+    await expect(page.getByText("Tu teléfono no")).toBeVisible();
+    await page.getByText("2", { exact: true }).click();
+    await page.getByRole("checkbox", { name: "🍼 Bebés" }).click();
+    await page.getByText("Ofrecerme", { exact: true }).click();
+    await expect(page.getByText("¡Gracias! Ya figurás como hogar de tránsito")).toBeVisible();
+    const saved = calls.find((c) => c.url.includes("/foster_homes"));
+    expect(JSON.parse(saved!.body)).toMatchObject({ capacity: 2, kittens: true, active: true });
+  });
+
+  test("el refugio le pide tránsito a alguien para un michi urgente", async ({ page }) => {
+    const calls = await mockSupabase(page, "shelter");
+    await login(page);
+    await expect(page.getByText("Hay 1 hogar de tránsito disponible. ¿Le pedimos ayuda para Pimienta?")).toBeVisible();
+    await page.getByText("Tránsitos", { exact: true }).click();
+    await expect(page.getByText("Dani")).toBeVisible();
+    await expect(page.getByText("2 michis · Algunos meses")).toBeVisible();
+    await page.getByText("Pedirle tránsito").click();
+    await page.getByText("Pedir tránsito para Pimienta 🔥").click();
+    await expect(page.getByText("✓ Pedido enviado para Pimienta")).toBeVisible();
+    const sent = calls.find((c) => c.url.includes("/rpc/invite_foster"));
+    expect(JSON.parse(sent!.body)).toEqual({ p_user: "f1", p_cat: "c1" });
+  });
+
+  test("la edad se ve en años y meses", async ({ page }) => {
+    await mockSupabase(page, "user");
+    await login(page);
+    await expect(page.getByText(/3 años y 2 meses/).first()).toBeVisible();
+  });
+
+  test("la campanita muestra avisos de cualquier tipo sin romperse", async ({ page }) => {
+    await mockSupabase(page, "user");
+    await login(page);
+    await page.goto("notifications");
+    await expect(page.getByText("Nuevo michi urgente: Pimienta")).toBeVisible();
+    await expect(page.getByText("Vale se sumó al equipo")).toBeVisible();
+    await expect(page.getByText("Algo que la app todavía no conoce")).toBeVisible();
+    await page.getByText("Nuevo michi urgente: Pimienta").click();
+    await expect(page).toHaveURL(/\/user\/cat\/c1/);
+  });
+});

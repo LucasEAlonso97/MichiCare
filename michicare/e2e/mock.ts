@@ -41,7 +41,7 @@ function cat(i: number, name: string, extra: Record<string, unknown> = {}) {
 
 export const CATS = [
   cat(1, "Pimienta", { urgency: "alta", looking_for: "transito", age_months: 2 }),
-  cat(2, "Tom", { sex: "macho", age_months: 36, good_with_dogs: true, photos: [] }),
+  cat(2, "Tom", { sex: "macho", age_months: 38, good_with_dogs: true, photos: [] }),
 ];
 
 function jwt() {
@@ -58,7 +58,10 @@ const headers = {
 };
 
 /** Intercepta todas las llamadas a Supabase. `role` define con qué cuenta "entra" el login. */
-export async function mockSupabase(page: Page, role: Role) {
+export type Calls = { url: string; method: string; body: string }[];
+
+export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
+  const calls: Calls = [];
   const profileRole = role === "shelter" ? "shelter" : "user";
   const json = (route: Route, body: unknown, status = 200, extra: Record<string, string> = {}) =>
     route.fulfill({ status, headers: { ...headers, ...extra }, body: JSON.stringify(body) });
@@ -70,6 +73,7 @@ export async function mockSupabase(page: Page, role: Role) {
     const url = route.request().url();
     const method = route.request().method();
     if (method === "OPTIONS") return route.fulfill({ status: 200, headers, body: "" });
+    if (method !== "GET" && method !== "HEAD") calls.push({ url, method, body: route.request().postData() ?? "" });
     if (url.includes("michi.jpg")) return route.fulfill({ status: 200, headers: { ...headers, "content-type": "image/jpeg" }, body: photoBytes });
 
     if (url.includes("/auth/v1/token"))
@@ -87,6 +91,24 @@ export async function mockSupabase(page: Page, role: Role) {
     if (url.includes("/rpc/register_cat_view")) return json(route, null);
     if (url.includes("/rpc/shelter_cat_stats")) return json(route, [{ cat_id: "c1", views_7d: 45, views_total: 90, favorites: 6 }]);
     if (url.includes("/rpc/shelter_team")) return json(route, []);
+    if (url.includes("/rpc/foster_homes_list"))
+      return json(route, [
+        {
+          user_id: "f1",
+          display_name: "Dani",
+          city: "CABA",
+          capacity: 2,
+          duration: "meses",
+          has_cats: true,
+          has_dogs: false,
+          has_kids: false,
+          kittens: true,
+          special_care: false,
+          notes: "Tengo un cuarto libre",
+          updated_at: now,
+        },
+      ]);
+    if (url.includes("/rpc/invite_foster")) return json(route, null);
     if (url.includes("/rpc/")) return json(route, []);
 
     if (url.includes("/rest/v1/profiles"))
@@ -103,7 +125,17 @@ export async function mockSupabase(page: Page, role: Role) {
       });
     if (url.includes("/rest/v1/notifications")) {
       if (method === "HEAD") return route.fulfill({ status: 200, headers: { ...headers, "content-range": "0-0/0" }, body: "" });
-      return json(route, []);
+      if (method !== "GET") return json(route, []);
+      const n = (id: string, kind: string, title: string) => ({ id, kind, title, body: "", request_id: null, cat_id: "c1", read_at: null, created_at: now });
+      return json(route, [
+        n("n1", "cat_alert", "Nuevo michi urgente: Pimienta"),
+        n("n2", "team_joined", "Vale se sumó al equipo"),
+        n("n3", "un_tipo_nuevo", "Algo que la app todavía no conoce"),
+      ]);
+    }
+    if (url.includes("/rest/v1/cat_alerts") || url.includes("/rest/v1/foster_homes")) {
+      if (method === "GET") return json(route, null);
+      return json(route, null, 201);
     }
     if (url.includes("/rest/v1/cats")) {
       const m = url.match(/id=eq\.(c\d)/);
@@ -112,6 +144,7 @@ export async function mockSupabase(page: Page, role: Role) {
     }
     return json(route, []);
   });
+  return calls;
 }
 
 /** Saltea la bienvenida e inicia sesión con la cuenta simulada. */

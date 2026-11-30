@@ -115,6 +115,17 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Visitas por michi**: visitas de la semana y cuántos la guardaron en favoritos (las del propio equipo no cuentan).
 - [x] **Primeros pasos**: checklist en el panel (perfil, primer michi, fotos, cómo ayudar, compartir página, equipo).
 
+### Llegar a más gente
+- [x] **Avisos por zona**: cada persona elige zonas (las de los refugios; ninguna = todas), si busca adoptar/transitar,
+      con quién convive (gatos, perros, chicos) y si quiere solo urgentes. Le llega un aviso a la campanita cuando un
+      refugio **verificado** publica un michi que coincide, y cuando un michi pasa a urgente. Nunca al propio equipo.
+- [x] **Hogares de tránsito**: la persona se ofrece (cuántos michis, por cuánto tiempo, qué hay en su casa, si puede con
+      bebés o cuidados especiales). Solo los **refugios verificados** (y su equipo) ven la lista: nombre, zona y
+      respuestas, **nunca el teléfono**. El refugio le manda un "pedido de tránsito" para un michi que busca tránsito;
+      a la persona le llega un aviso y decide si se postula. Un pedido por michi y persona, máximo 30 por día por refugio.
+      Se puede pausar o dar de baja. Acceso desde el inicio, la página pública del refugio y el panel ("Tránsitos").
+- [x] **Edad en años y meses**: se carga como años + meses y se muestra "2 años y 4 meses".
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo
@@ -134,10 +145,11 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 ### Pruebas automáticas (`.github/workflows/tests.yml`)
 Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
 - **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
-  y comprueba 43 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  y comprueba 59 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
   solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
-- **Pantallas** (`michicare/e2e/`, Playwright): 11 recorridos con Supabase simulado (bienvenida, registro con términos,
-  ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos).
+- **Pantallas** (`michicare/e2e/`, Playwright): 16 recorridos con Supabase simulado (bienvenida, registro con términos,
+  ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos,
+  avisos por zona, tránsitos, edad, campanita).
   Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.
 
 ### Aviso de errores (Sentry)
