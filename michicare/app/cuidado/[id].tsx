@@ -64,7 +64,7 @@ export default function CareScreen() {
   const cat = data?.cat;
   if (!cat) return <ErrorView message="Gatito no encontrado" />;
 
-  const isShelter = cat.shelterId === profile.id;
+  const isShelter = cat.shelterId === profile.shelterId;
   const isAdopter = cat.status === "adoptado" && cat.adopterId === profile.id;
   if (!isShelter && !isAdopter)
     return <ErrorView message="La libreta solo la ven el refugio y la familia de este michi." />;

@@ -7,7 +7,8 @@ import { RequestStatusBadge } from "../../../src/components/Badges";
 import { colorsTheme } from "../../../src/themes/colors";
 import { REQUEST_TYPE_LABEL, RequestType } from "../../../src/types/cat";
 import { useAuth } from "../../../src/lib/auth";
-import { getCat, listFavoriteIds, listMyRequests, setFavorite } from "../../../src/lib/api";
+import { getCat, listFavoriteIds, listMyRequests, registerCatView, setFavorite } from "../../../src/lib/api";
+import { useEffect } from "react";
 import { FavoriteButton } from "../../../src/components/FavoriteButton";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
@@ -20,6 +21,10 @@ export default function UserCatDetail() {
     const [cat, mine, favs] = await Promise.all([getCat(id), listMyRequests(profile!.id), listFavoriteIds()]);
     return { cat, myRequests: mine.filter((r) => r.catId === id), fav: favs.has(id) };
   }, [id, profile?.id]);
+
+  useEffect(() => {
+    if (data?.cat?.id) registerCatView(data.cat.id);
+  }, [data?.cat?.id]);
 
   if (loading) return <Loading />;
   if (error) return <ErrorView message={error} onRetry={reload} />;

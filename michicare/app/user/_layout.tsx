@@ -6,6 +6,6 @@ export default function UserLayout() {
   const { loading, profile } = useAuth();
   if (loading) return <Loading />;
   if (!profile) return <Redirect href="/auth/login" />;
-  if (profile.role !== "user") return <Redirect href={homeFor(profile.role)} />;
+  if (profile.role !== "user") return <Redirect href={homeFor(profile)} />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

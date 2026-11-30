@@ -108,6 +108,13 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 - [x] **Panel de administración** (`/admin`, solo admins): aprobar/quitar verificación, ver contacto, revisar denuncias.
       Los admins reciben aviso por la 🔔 de refugios nuevos y denuncias. Admin actual: lucasealonso97@gmail.com.
 
+### Para refugios reales
+- [x] **Equipo del refugio**: la cuenta del refugio invita voluntarixs con un link (7 días, varias personas).
+      Cada voluntarix usa su propia cuenta y puede cargar michis, responder solicitudes y completar la libreta.
+      Solo la cuenta del refugio edita el perfil y maneja el equipo. Los avisos le llegan a todo el equipo.
+- [x] **Visitas por michi**: visitas de la semana y cuántos la guardaron en favoritos (las del propio equipo no cuentan).
+- [x] **Primeros pasos**: checklist en el panel (perfil, primer michi, fotos, cómo ayudar, compartir página, equipo).
+
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
 - Edad aproximada, sexo

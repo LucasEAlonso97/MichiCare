@@ -32,14 +32,25 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile> {
-  const [{ data, error }, admin] = await Promise.all([
+  const [{ data, error }, admin, memberships] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments, verified")
       .eq("id", userId)
       .single(),
     supabase.rpc("is_admin"),
+    supabase
+      .from("shelter_members")
+      .select("shelter_id, shelter:profiles!shelter_members_shelter_id_fkey(display_name, verified)")
+      .eq("user_id", userId)
+      .order("created_at")
+      .limit(1),
   ]);
+  const membership = (memberships.data?.[0] ?? null) as unknown as {
+    shelter_id: string;
+    shelter: { display_name: string; verified: boolean } | null;
+  } | null;
+  const isShelterOwner = data?.role === "shelter";
   if (error) throw error;
   return {
     id: data.id,
@@ -52,6 +63,10 @@ async function fetchProfile(userId: string): Promise<Profile> {
     adoptionCommitments: data.adoption_commitments,
     verified: !!data.verified,
     isAdmin: admin.data === true,
+    isShelterOwner,
+    shelterId: isShelterOwner ? data.id : (membership?.shelter_id ?? null),
+    shelterName: isShelterOwner ? data.display_name : (membership?.shelter?.display_name ?? null),
+    shelterVerified: isShelterOwner ? !!data.verified : !!membership?.shelter?.verified,
   };
 }
 
@@ -165,6 +180,7 @@ export function useAuth() {
   return ctx;
 }
 
-export function homeFor(role: UserRole) {
-  return role === "shelter" ? "/shelter" : "/user";
+/** Adónde va cada persona al entrar: la cuenta del refugio y sus voluntarixs, al panel; el resto, al listado. */
+export function homeFor(profile: Pick<Profile, "role" | "shelterId">) {
+  return profile.role === "shelter" || profile.shelterId ? "/shelter" : "/user";
 }

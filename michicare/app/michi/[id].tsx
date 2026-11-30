@@ -5,7 +5,8 @@ import { CatDetails, CatHeader, CatPhotos } from "../../src/components/CatInfo";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { useAuth } from "../../src/lib/auth";
-import { getCat } from "../../src/lib/api";
+import { getCat, registerCatView } from "../../src/lib/api";
+import { useEffect } from "react";
 import { useLoad } from "../../src/lib/useLoad";
 import { ReportLink } from "../../src/components/ReportLink";
 
@@ -15,13 +16,17 @@ export default function PublicMichi() {
   const { profile } = useAuth();
   const { data: cat, loading, error, reload } = useLoad(() => getCat(id), [id]);
 
+  useEffect(() => {
+    if (cat?.id) registerCatView(cat.id);
+  }, [cat?.id]);
+
   if (loading) return <Loading />;
   if (error) return <ErrorView message={error} onRetry={reload} />;
   if (!cat) return <ErrorView message="No encontramos a este michi" />;
 
   const adopted = cat.status === "adoptado";
   const lo = cat.sex === "hembra" ? "la" : "lo";
-  const isOwner = profile?.id === cat.shelterId;
+  const isOwner = !!profile?.shelterId && profile.shelterId === cat.shelterId;
 
   const apply = () => {
     if (isOwner) router.push(`/shelter/cat/${cat.id}`);
@@ -81,7 +86,7 @@ export default function PublicMichi() {
             </Pressable>
           )}
         </View>
-        {!(cat.shelterId === profile?.id) ? <ReportLink catId={cat.id} /> : null}
+        {!isOwner ? <ReportLink catId={cat.id} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

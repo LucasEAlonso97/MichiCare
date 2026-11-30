@@ -112,6 +112,15 @@ export default function UserHome() {
         onPress: () => router.push(`/cuidado/${h.catId}`),
       });
     }
+    if (profile?.shelterId)
+      list.unshift({
+        key: "team",
+        icon: "people-outline",
+        color: palette.cacao,
+        bg: palette.mielLight,
+        text: `Ir al panel de ${profile.shelterName ?? "tu refugio"} (sos voluntarix)`,
+        onPress: () => router.push("/shelter"),
+      });
     const pending = (mine?.requests ?? []).filter((r) => r.status === "pendiente").length;
     if (pending)
       list.push({
@@ -123,7 +132,7 @@ export default function UserHome() {
         onPress: () => router.push("/user/requests"),
       });
     return list;
-  }, [mine]);
+  }, [mine, profile?.shelterId, profile?.shelterName]);
 
   if (loading) return <Loading text="Buscando michis..." />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
