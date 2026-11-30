@@ -61,7 +61,10 @@ export type NotificationKind =
   | "followup_new"
   | "shelter_verified"
   | "admin_new_shelter"
-  | "admin_new_report";
+  | "admin_new_report"
+  | "team_joined"
+  | "cat_alert"
+  | "foster_invite";
 
 export type ReportReason = "venta" | "falso" | "maltrato" | "spam" | "otro";
 export const REPORT_REASON: Record<ReportReason, string> = {
@@ -165,10 +168,15 @@ export const LOOKING_FOR_LABEL: Record<LookingFor, string> = {
   ambos: "Adopción o tránsito",
 };
 
+/** "3 meses", "1 año", "2 años y 4 meses". */
 export function formatAge(months: number): string {
-  if (months < 12) return `${months} ${months === 1 ? "mes" : "meses"}`;
-  const years = Math.floor(months / 12);
-  return `${years} ${years === 1 ? "año" : "años"}`;
+  const m = Math.max(0, Math.round(months));
+  if (m === 0) return "Menos de 1 mes";
+  const years = Math.floor(m / 12);
+  const rest = m % 12;
+  const y = years ? `${years} ${years === 1 ? "año" : "años"}` : "";
+  const mm = rest ? `${rest} ${rest === 1 ? "mes" : "meses"}` : "";
+  return y && mm ? `${y} y ${mm}` : y || mm;
 }
 
 /** Urgentes primero; a igual urgencia, los que llevan más tiempo publicados. */

@@ -40,7 +40,9 @@ type Props = {
 
 export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
   const [data, setData] = useState<CatInput>(initial ?? EMPTY);
-  const [ageText, setAgeText] = useState(initial ? String(initial.ageMonths) : "");
+  // La edad se carga en años + meses y se guarda en meses
+  const [yearsText, setYearsText] = useState(initial && initial.ageMonths >= 12 ? String(Math.floor(initial.ageMonths / 12)) : "");
+  const [monthsText, setMonthsText] = useState(initial ? String(initial.ageMonths % 12) : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -58,8 +60,13 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
 
   const handleSubmit = async () => {
     if (!data.name.trim()) return setError("El nombre es obligatorio");
-    const age = parseInt(ageText, 10);
-    if (Number.isNaN(age) || age < 0) return setError("Ingresá la edad en meses (número)");
+    const years = yearsText.trim() ? parseInt(yearsText, 10) : 0;
+    const months = monthsText.trim() ? parseInt(monthsText, 10) : 0;
+    if (!yearsText.trim() && !monthsText.trim()) return setError("Contanos la edad aproximada (años y/o meses)");
+    if (Number.isNaN(years) || Number.isNaN(months) || years < 0 || months < 0 || years > 30)
+      return setError("Revisá la edad: usá solo números");
+    if (months > 11) return setError("En meses poné de 0 a 11 (12 meses = 1 año)");
+    const age = years * 12 + months;
     setError("");
     setBusy(true);
     try {
@@ -112,15 +119,35 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
         placeholder="Ej: Pimienta"
         placeholderTextColor={colorsTheme.placeholder}
       />
-      <Text style={styles.label}>Edad aproximada (meses) *</Text>
-      <TextInput
-        style={styles.input}
-        value={ageText}
-        onChangeText={setAgeText}
-        keyboardType="number-pad"
-        placeholder="Ej: 6"
-        placeholderTextColor={colorsTheme.placeholder}
-      />
+      <Text style={styles.label}>Edad aproximada *</Text>
+      <View style={styles.ageRow}>
+        <View style={styles.ageField}>
+          <TextInput
+            style={[styles.input, styles.ageInput]}
+            value={yearsText}
+            onChangeText={(v) => setYearsText(v.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder="0"
+            placeholderTextColor={colorsTheme.placeholder}
+            accessibilityLabel="Años"
+          />
+          <Text style={styles.ageUnit}>años</Text>
+        </View>
+        <View style={styles.ageField}>
+          <TextInput
+            style={[styles.input, styles.ageInput]}
+            value={monthsText}
+            onChangeText={(v) => setMonthsText(v.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder="0"
+            placeholderTextColor={colorsTheme.placeholder}
+            accessibilityLabel="Meses"
+          />
+          <Text style={styles.ageUnit}>meses</Text>
+        </View>
+      </View>
       <Text style={styles.label}>Sexo</Text>
       <Segmented<Sex>
         value={data.sex}
@@ -241,6 +268,10 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 }
 
 const styles = StyleSheet.create({
+  ageRow: { flexDirection: "row", gap: 12 },
+  ageField: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  ageInput: { flex: 1, width: 0, minWidth: 0, textAlign: "center" }, // width 0: en la web el input trae un ancho propio
+  ageUnit: { color: colorsTheme.text, fontWeight: "700" },
   container: { padding: 16, paddingBottom: 40, gap: 8 },
   section: { fontSize: 15, fontWeight: "800", color: colorsTheme.text, marginTop: 14 },
   label: { fontSize: 12, fontWeight: "700", color: colorsTheme.tabText, marginTop: 4 },

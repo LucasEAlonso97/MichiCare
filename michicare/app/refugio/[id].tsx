@@ -111,6 +111,17 @@ export default function ShelterPublicPage() {
         </View>
       ) : null}
 
+      {!isOwner ? (
+        <Pressable style={styles.fosterCta} onPress={() => router.push("/transito")} accessibilityRole="button">
+          <Text style={styles.fosterEmoji}>🏠</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fosterTitle}>¿Podés ser tránsito?</Text>
+            <Text style={styles.fosterText}>Ofrecete y los refugios te escriben cuando un michi te necesita.</Text>
+          </View>
+          <Text style={styles.fosterArrow}>›</Text>
+        </Pressable>
+      ) : null}
+
       <Text style={styles.section}>Buscan hogar 🏡</Text>
       {!waiting.length ? <Text style={styles.empty}>Ahora no hay michis esperando. ¡Volvé pronto!</Text> : null}
     </View>
@@ -205,6 +216,18 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
   },
+  fosterCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: palette.salviaLight,
+    borderRadius: 18,
+    padding: 14,
+  },
+  fosterEmoji: { fontSize: 28 },
+  fosterTitle: { fontSize: 16, fontWeight: "800", color: palette.salviaDark },
+  fosterText: { color: colorsTheme.text, fontSize: 13, lineHeight: 18 },
+  fosterArrow: { fontSize: 26, color: palette.salviaDark, fontWeight: "800" },
   helpTitle: { fontSize: 17, fontWeight: "800", color: palette.salviaDark },
   helpItem: { color: colorsTheme.text, fontSize: 14 },
   aliasBtn: { backgroundColor: palette.salvia, borderRadius: 12, padding: 12, marginTop: 6, alignItems: "center" },

@@ -11,6 +11,8 @@ import { colorsTheme, fonts, palette } from "../../src/themes/colors";
 import { Cat, HEALTH_KIND, sortByPriority } from "../../src/types/cat";
 import { useAuth } from "../../src/lib/auth";
 import {
+  getMyAlert,
+  getMyFosterHome,
   listFavoriteIds,
   listHealth,
   listMyAdoptedCats,
@@ -42,9 +44,14 @@ export default function UserHome() {
   const { data, error, loading, reload } = useLoad(listPublicCats, []);
   const { data: favs, setData: setFavs } = useLoad(listFavoriteIds, []);
   const { data: mine } = useLoad(async () => {
-    const [requests, myCats] = await Promise.all([listMyRequests(userId), listMyAdoptedCats(userId)]);
+    const [requests, myCats, alert, foster] = await Promise.all([
+      listMyRequests(userId),
+      listMyAdoptedCats(userId),
+      getMyAlert(userId).catch(() => null),
+      getMyFosterHome(userId).catch(() => null),
+    ]);
     const health = (await Promise.all(myCats.map((c) => listHealth(c.id).catch(() => [])))).flat();
-    return { requests, myCats, health };
+    return { requests, myCats, health, alert, foster };
   }, [userId]);
 
   const [onlyFavs, setOnlyFavs] = useState(false);
@@ -234,6 +241,38 @@ export default function UserHome() {
         ))}
       </View>
 
+      {/* Sumá tu ayuda: avisos por zona y ofrecerse como tránsito */}
+      <View style={styles.helpRow}>
+        <Pressable
+          style={({ pressed }) => [styles.help, { backgroundColor: palette.mielLight }, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/avisos")}
+          accessibilityLabel="Avisos de michis nuevos"
+        >
+          <Text style={styles.helpEmoji}>🔔</Text>
+          <Text style={styles.helpTitle}>Avisos</Text>
+          <Text style={styles.helpText} numberOfLines={2}>
+            {mine?.alert?.active
+              ? mine.alert.zones.length
+                ? `Activos en ${mine.alert.zones.length === 1 ? mine.alert.zones[0] : `${mine.alert.zones.length} zonas`}`
+                : "Activos en todas las zonas"
+              : mine?.alert
+                ? "En pausa"
+                : "Te avisamos de michis nuevos en tu zona"}
+          </Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.help, { backgroundColor: palette.salviaLight }, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/transito")}
+          accessibilityLabel="Ofrecerme como tránsito"
+        >
+          <Text style={styles.helpEmoji}>🏠</Text>
+          <Text style={styles.helpTitle}>Tránsito</Text>
+          <Text style={styles.helpText} numberOfLines={2}>
+            {mine?.foster?.active ? "Estás disponible ✓" : mine?.foster ? "En pausa" : "Ofrecete a cuidar un michi por un tiempo"}
+          </Text>
+        </Pressable>
+      </View>
+
       {/* Mis michis adoptados (si hay más de uno) */}
       {myCats.length > 1 ? (
         <View style={styles.section}>
@@ -415,6 +454,11 @@ const styles = StyleSheet.create({
   actionBadgeText: { color: "#fff", fontSize: 10, fontWeight: "900" },
   actionLabel: { fontSize: 12, color: colorsTheme.text, fontWeight: "700" },
   section: { paddingHorizontal: 16, marginTop: 20, gap: 8 },
+  helpRow: { flexDirection: "row", gap: 10, paddingHorizontal: 16, marginTop: 14 },
+  help: { flex: 1, borderRadius: 18, padding: 12, gap: 2 },
+  helpEmoji: { fontSize: 22 },
+  helpTitle: { fontFamily: fonts.title, fontSize: 16, color: colorsTheme.text },
+  helpText: { color: colorsTheme.text, fontSize: 12, lineHeight: 16 },
   sectionTitle: { fontSize: 17, color: colorsTheme.text, fontFamily: fonts.title },
   sectionSub: { color: colorsTheme.muted, fontSize: 13, marginTop: -6 },
   myCat: { width: 72, alignItems: "center", gap: 4 },

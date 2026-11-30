@@ -805,3 +805,174 @@ export async function shelterCatStats(shelterId: string): Promise<Record<string,
     rows.map((r) => [r.cat_id, { views7d: Number(r.views_7d), viewsTotal: Number(r.views_total), favorites: Number(r.favorites) }])
   );
 }
+
+// ───────────── Avisos por zona ─────────────
+
+export type CatAlert = {
+  active: boolean;
+  zones: string[];
+  lookingFor: "adopcion" | "transito" | "ambos";
+  needsCats: boolean;
+  needsDogs: boolean;
+  needsKids: boolean;
+  onlyUrgent: boolean;
+};
+
+type AlertRow = {
+  active: boolean;
+  zones: string[];
+  looking_for: CatAlert["lookingFor"];
+  needs_cats: boolean;
+  needs_dogs: boolean;
+  needs_kids: boolean;
+  only_urgent: boolean;
+};
+
+export async function getMyAlert(userId: string): Promise<CatAlert | null> {
+  const r = check<AlertRow | null>(
+    await supabase
+      .from("cat_alerts")
+      .select("active, zones, looking_for, needs_cats, needs_dogs, needs_kids, only_urgent")
+      .eq("user_id", userId)
+      .maybeSingle()
+  );
+  return r
+    ? {
+        active: r.active,
+        zones: r.zones ?? [],
+        lookingFor: r.looking_for,
+        needsCats: r.needs_cats,
+        needsDogs: r.needs_dogs,
+        needsKids: r.needs_kids,
+        onlyUrgent: r.only_urgent,
+      }
+    : null;
+}
+
+export async function saveMyAlert(userId: string, a: CatAlert): Promise<void> {
+  const row: AlertRow & { user_id: string } = {
+    user_id: userId,
+    active: a.active,
+    zones: a.zones,
+    looking_for: a.lookingFor,
+    needs_cats: a.needsCats,
+    needs_dogs: a.needsDogs,
+    needs_kids: a.needsKids,
+    only_urgent: a.onlyUrgent,
+  };
+  check(await supabase.from("cat_alerts").upsert(row));
+}
+
+export async function deleteMyAlert(userId: string): Promise<void> {
+  check(await supabase.from("cat_alerts").delete().eq("user_id", userId));
+}
+
+/** Zonas donde hay refugios con michis publicados (las mismas del filtro). */
+export async function listZones(): Promise<string[]> {
+  const cats = await listPublicCats();
+  const set = new Set<string>();
+  cats.forEach((c) => c.shelter?.city?.trim() && set.add(c.shelter.city.trim()));
+  return [...set].sort((a, b) => a.localeCompare(b, "es"));
+}
+
+// ───────────── Hogares de tránsito ─────────────
+
+export type FosterDuration = "semanas" | "meses" | "lo_que_haga_falta";
+export const FOSTER_DURATION: Record<FosterDuration, string> = {
+  semanas: "Unas semanas",
+  meses: "Algunos meses",
+  lo_que_haga_falta: "Lo que haga falta",
+};
+
+export type FosterHome = {
+  active: boolean;
+  capacity: number;
+  duration: FosterDuration;
+  hasCats: boolean;
+  hasDogs: boolean;
+  hasKids: boolean;
+  kittens: boolean;
+  specialCare: boolean;
+  notes: string;
+};
+
+type FosterRow = {
+  active: boolean;
+  capacity: number;
+  duration: FosterDuration;
+  has_cats: boolean;
+  has_dogs: boolean;
+  has_kids: boolean;
+  kittens: boolean;
+  special_care: boolean;
+  notes: string;
+};
+
+const fosterFromRow = (r: FosterRow): FosterHome => ({
+  active: r.active,
+  capacity: r.capacity,
+  duration: r.duration,
+  hasCats: r.has_cats,
+  hasDogs: r.has_dogs,
+  hasKids: r.has_kids,
+  kittens: r.kittens,
+  specialCare: r.special_care,
+  notes: r.notes ?? "",
+});
+
+export async function getMyFosterHome(userId: string): Promise<FosterHome | null> {
+  const r = check<FosterRow | null>(
+    await supabase
+      .from("foster_homes")
+      .select("active, capacity, duration, has_cats, has_dogs, has_kids, kittens, special_care, notes")
+      .eq("user_id", userId)
+      .maybeSingle()
+  );
+  return r ? fosterFromRow(r) : null;
+}
+
+export async function saveMyFosterHome(userId: string, f: FosterHome): Promise<void> {
+  check(
+    await supabase.from("foster_homes").upsert({
+      user_id: userId,
+      active: f.active,
+      capacity: f.capacity,
+      duration: f.duration,
+      has_cats: f.hasCats,
+      has_dogs: f.hasDogs,
+      has_kids: f.hasKids,
+      kittens: f.kittens,
+      special_care: f.specialCare,
+      notes: f.notes.trim(),
+    })
+  );
+}
+
+export async function deleteMyFosterHome(userId: string): Promise<void> {
+  check(await supabase.from("foster_homes").delete().eq("user_id", userId));
+}
+
+export type FosterListItem = FosterHome & { userId: string; displayName: string; city: string | null; updatedAt: number };
+
+/** Tránsitos disponibles (solo refugios verificados y su equipo). */
+export async function listFosterHomes(): Promise<FosterListItem[]> {
+  type Row = FosterRow & { user_id: string; display_name: string; city: string | null; updated_at: string };
+  const rows = check<Row[]>(await supabase.rpc("foster_homes_list"));
+  return rows.map((r) => ({
+    ...fosterFromRow({ ...r, active: true }),
+    userId: r.user_id,
+    displayName: r.display_name,
+    city: r.city,
+    updatedAt: new Date(r.updated_at).getTime(),
+  }));
+}
+
+/** Pedidos ya enviados: claves "catId:userId". */
+export async function listMyFosterInvites(): Promise<Set<string>> {
+  const rows = check<{ cat_id: string; user_id: string }[]>(await supabase.rpc("my_foster_invites"));
+  return new Set(rows.map((r) => `${r.cat_id}:${r.user_id}`));
+}
+
+export async function inviteFoster(userId: string, catId: string): Promise<void> {
+  check(await supabase.rpc("invite_foster", { p_user: userId, p_cat: catId }));
+}
