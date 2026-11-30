@@ -191,9 +191,9 @@ test.describe("Zonas, WhatsApp y notificaciones push", () => {
     expect(url).toContain("/MichiCare/michi/c1");
   });
 
-  test("se activan las notificaciones push en este celu", async ({ page, context }) => {
-    // El navegador de prueba no puede hablar con el servicio de push real: lo simulamos
-    await context.grantPermissions(["notifications"]);
+  test("se activan las notificaciones push en este celu", async ({ page }) => {
+    // El navegador de prueba no tiene push real (y en GitHub ni siquiera trae la función): simulamos
+    // el permiso, el service worker y el servicio de push.
     await page.addInitScript(() => {
       const fake = {
         endpoint: "https://push.example.com/celu-de-prueba",
@@ -201,13 +201,24 @@ test.describe("Zonas, WhatsApp y notificaciones push", () => {
         unsubscribe: async () => true,
       };
       let subscribed = false;
-      PushManager.prototype.getSubscription = async function () {
-        return (subscribed ? fake : null) as unknown as PushSubscription;
+      const pushManager = {
+        getSubscription: async () => (subscribed ? fake : null),
+        subscribe: async () => {
+          subscribed = true;
+          return fake;
+        },
       };
-      PushManager.prototype.subscribe = async function () {
-        subscribed = true;
-        return fake as unknown as PushSubscription;
+      let permission = "default";
+      const FakeNotification = {
+        get permission() {
+          return permission;
+        },
+        requestPermission: async () => (permission = "granted"),
       };
+      Object.defineProperty(window, "Notification", { value: FakeNotification, configurable: true });
+      Object.defineProperty(window, "PushManager", { value: function PushManager() {}, configurable: true });
+      if (navigator.serviceWorker)
+        Object.defineProperty(navigator.serviceWorker, "ready", { value: Promise.resolve({ pushManager }), configurable: true });
     });
     const calls = await mockSupabase(page, "user");
     await login(page);
