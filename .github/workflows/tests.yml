@@ -1,0 +1,61 @@
+name: Pruebas
+
+# Corre en cada PR y también antes de publicar (deploy-web.yml lo llama).
+# Si algo falla, el PR queda en rojo y la web no se publica.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  base-de-datos:
+    name: Seguridad de la base (pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Levanta un Supabase de prueba vacío, aplica todas las migraciones desde cero
+      # y corre las pruebas de supabase/tests/database. No toca la base real.
+      - name: Levantar Supabase de prueba
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,realtime
+      - name: Correr pruebas de seguridad
+        run: supabase test db
+      - name: Apagar
+        if: always()
+        run: supabase stop --no-backup
+
+  pantallas:
+    name: Pantallas (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: michicare
+    env:
+      # Supabase simulado: las pruebas interceptan todo lo que va a este dominio.
+      EXPO_PUBLIC_SUPABASE_URL: https://test.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: test-key
+      EXPO_BASE_URL: /MichiCare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: michicare/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Guardar el detalle si algo falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruebas-pantallas
+          path: michicare/test-results
+          retention-days: 7
