@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.4.0
       # Levanta un Supabase de prueba vacío, aplica todas las migraciones desde cero
       # y corre las pruebas de supabase/tests/database. No toca la base real.
       - name: Levantar Supabase de prueba
