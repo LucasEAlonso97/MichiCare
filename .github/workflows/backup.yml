@@ -1,0 +1,65 @@
+name: Copia de seguridad
+
+# Una vez por semana guarda una copia de los datos de MichiCare, CIFRADA (el repo es público y los datos
+# son personales: sin la frase secreta nadie puede abrirla). Se guarda 90 días como "artifact" de esta acción.
+# Necesita dos secretos del repo:
+#   SUPABASE_DB_URL     → Supabase > Connect > "Session pooler" (con la contraseña de la base)
+#   BACKUP_PASSPHRASE   → una frase larga que inventes y guardes en un lugar seguro
+# Cómo restaurar: docs/BACKUPS.md
+on:
+  schedule:
+    - cron: "17 6 * * 1" # lunes 3:17 de la mañana en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: ¿Están los secretos?
+        id: check
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::Faltan los secretos SUPABASE_DB_URL y/o BACKUP_PASSPHRASE: no se hizo la copia. Ver docs/BACKUPS.md"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Copiar los datos (Postgres 17)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p copia
+          FECHA=$(date -u +%Y-%m-%d)
+          # Datos de la app (public, private) y las cuentas (auth.users / auth.identities).
+          # La estructura no hace falta: está en supabase/migrations.
+          docker run --rm -e PGCONNECT_TIMEOUT=30 postgres:17 pg_dump "$DB_URL" \
+            --data-only --no-owner --no-privileges --schema=public --schema=private \
+            > copia/datos.sql
+          docker run --rm -e PGCONNECT_TIMEOUT=30 postgres:17 pg_dump "$DB_URL" \
+            --data-only --no-owner --no-privileges --table=auth.users --table=auth.identities \
+            > copia/cuentas.sql
+          # Lista de fotos (las fotos en sí quedan en Storage)
+          docker run --rm postgres:17 psql "$DB_URL" -At -c \
+            "select name from storage.objects where bucket_id = 'cat-photos' order by name" > copia/fotos.txt
+          test -s copia/datos.sql
+          tar czf - copia | gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase "$PASSPHRASE" -o "michicare-$FECHA.tar.gz.gpg"
+          rm -rf copia
+          ls -lh michicare-*.gpg
+          echo "ARCHIVO=michicare-$FECHA.tar.gz.gpg" >> "$GITHUB_ENV"
+
+      - name: Guardar la copia cifrada (90 días)
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90
+          compression-level: 0

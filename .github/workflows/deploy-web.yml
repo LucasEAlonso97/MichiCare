@@ -30,6 +30,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_9et_F5nrSe8HTQ6VZ_FgPQ_TTUhvxRB
       # Aviso de errores (opcional): si cargás el secreto SENTRY_DSN en GitHub, se activa solo.
       EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      # Anti-robots (opcional): clave del sitio de Cloudflare Turnstile, como *variable* del repo (es pública).
+      EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

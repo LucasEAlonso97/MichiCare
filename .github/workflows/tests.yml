@@ -40,6 +40,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: https://test.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: test-key
       EXPO_BASE_URL: /MichiCare
+      # Clave de prueba de Cloudflare Turnstile (las pruebas simulan su script)
+      EXPO_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

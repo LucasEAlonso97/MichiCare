@@ -13,18 +13,20 @@ export type SignUpData = {
   city: string;
   phone: string;
   instagram?: string;
+  captchaToken?: string;
 };
 
 type AuthContextValue = {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<Profile>;
+  /** captchaToken: solo si está activa la protección anti-robots (Turnstile). */
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<Profile>;
   /** Devuelve "confirm_email" si Supabase pide confirmar el correo antes de entrar. */
   signUp: (data: SignUpData) => Promise<Profile | "confirm_email">;
   signOut: () => Promise<void>;
   /** Manda el mail para elegir una contraseña nueva. */
-  sendPasswordReset: (email: string) => Promise<void>;
+  sendPasswordReset: (email: string, captchaToken?: string) => Promise<void>;
   /** Cambia la contraseña de la sesión actual (después de entrar por el link del mail). */
   updatePassword: (password: string) => Promise<void>;
   /** Vuelve a leer el perfil (por ejemplo, después de editarlo). */
@@ -85,6 +87,9 @@ export function translateAuthError(message: string): string {
   if (/rate limit|too many requests/i.test(message))
     return "Demasiados intentos seguidos. Esperá un momento y probá de nuevo.";
   if (/failed to fetch|network/i.test(message)) return "No hay conexión. Revisá tu internet y probá de nuevo.";
+  if (/captcha/i.test(message)) return "No pudimos verificar que no seas un robot. Esperá unos segundos y probá de nuevo.";
+  if (/email address not authorized|error sending .*email/i.test(message))
+    return "No pudimos mandarte el mail. Probá de nuevo en un rato o escribinos.";
   return message;
 }
 
@@ -137,8 +142,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     loading,
-    signIn: async (email, password) => {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    signIn: async (email, password, captchaToken) => {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+        options: captchaToken ? { captchaToken } : undefined,
+      });
       if (error) throw new Error(translateAuthError(error.message));
       return (await loadSession(data.session))!;
     },
@@ -147,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: d.email.trim(),
         password: d.password,
         options: {
+          captchaToken: d.captchaToken || undefined,
           emailRedirectTo: authRedirectUrl(),
           data: {
             role: d.role,
@@ -167,9 +177,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await disablePush().catch(() => {});
       await supabase.auth.signOut();
     },
-    sendPasswordReset: async (email) => {
+    sendPasswordReset: async (email, captchaToken) => {
       const base = authRedirectUrl();
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        captchaToken: captchaToken || undefined,
         redirectTo: base ? new URL("auth/nueva-clave", base).href : undefined,
       });
       if (error) throw new Error(translateAuthError(error.message));
