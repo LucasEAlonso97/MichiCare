@@ -26,6 +26,7 @@ export default function NewRequest() {
   const [housing, setHousing] = useState<Housing>("departamento");
   const [hasOtherPets, setHasOtherPets] = useState(false);
   const [message, setMessage] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [accepted, setAccepted] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -38,6 +39,9 @@ export default function NewRequest() {
   const canChooseType = cat.lookingFor === "ambos";
 
   const commitments = buildCommitments(cat, type, data?.shelter?.commitments);
+  // Preguntas propias del refugio para este tipo de solicitud
+  const questions = (data?.shelter?.questions ?? []).filter((q) => q.for === "ambos" || q.for === type);
+  const setAnswer = (id: string, v: string) => setAnswers((prev) => ({ ...prev, [id]: v }));
   const allAccepted = commitments.every((_, i) => accepted.has(i));
   const toggleCommitment = (i: number) =>
     setAccepted((prev) => {
@@ -48,13 +52,25 @@ export default function NewRequest() {
     });
 
   const submit = async () => {
+    const missing = questions.find((q) => q.required && !(answers[q.id] ?? "").trim());
+    if (missing) return setFormError(`Falta responder: “${missing.text}”`);
     if (!allAccepted) return setFormError("Para postularte tenés que aceptar todos los compromisos 🧡");
     if (message.trim().length < 10)
       return setFormError("Contale un poco al refugio por qué querés hacerlo (mínimo 10 caracteres)");
     setFormError("");
     setBusy(true);
     try {
-      await createRequest(profile!.id, { catId: cat.id, type, housing, hasOtherPets, message, commitments });
+      await createRequest(profile!.id, {
+        catId: cat.id,
+        type,
+        housing,
+        hasOtherPets,
+        message,
+        commitments,
+        answers: questions
+          .map((q) => ({ question: q.text, answer: (answers[q.id] ?? "").trim() }))
+          .filter((a) => a.answer),
+      });
       setSent(true);
     } catch (e) {
       setFormError((e as Error).message);
@@ -139,6 +155,47 @@ export default function NewRequest() {
           placeholderTextColor={colorsTheme.placeholder}
         />
 
+        {questions.length ? (
+          <View style={styles.questions}>
+            <Text style={styles.qTitle}>Preguntas de {data?.shelter?.displayName ?? "el refugio"} 📋</Text>
+            {questions.map((q) => (
+              <View key={q.id} style={{ gap: 6 }}>
+                <Text style={styles.qText}>
+                  {q.text}
+                  {q.required ? <Text style={{ color: colorsTheme.error }}> *</Text> : null}
+                </Text>
+                {q.kind === "si_no" ? (
+                  <View style={styles.yesNo}>
+                    {["Sí", "No"].map((v) => (
+                      <Pressable
+                        key={v}
+                        onPress={() => setAnswer(q.id, v)}
+                        style={[styles.yesNoBtn, answers[q.id] === v && styles.yesNoOn]}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: answers[q.id] === v }}
+                        accessibilityLabel={`${q.text}: ${v}`}
+                      >
+                        <Text style={[styles.yesNoText, answers[q.id] === v && { color: "#fff" }]}>{v}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <TextInput
+                    style={[styles.input, { minHeight: 60 }]}
+                    value={answers[q.id] ?? ""}
+                    onChangeText={(v) => setAnswer(q.id, v)}
+                    multiline
+                    maxLength={1000}
+                    accessibilityLabel={q.text}
+                    placeholder="Tu respuesta"
+                    placeholderTextColor={colorsTheme.placeholder}
+                  />
+                )}
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <Text style={styles.label}>Mi compromiso con {cat.name} 🤝</Text>
         <View style={styles.commitBox}>
           <Text style={styles.commitIntro}>
@@ -201,6 +258,13 @@ function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  questions: { backgroundColor: colorsTheme.card, borderRadius: 16, borderWidth: 1, borderColor: colorsTheme.border, padding: 14, gap: 14 },
+  qTitle: { fontSize: 15, fontWeight: "800", color: colorsTheme.text },
+  qText: { color: colorsTheme.text, fontWeight: "700", lineHeight: 20 },
+  yesNo: { flexDirection: "row", gap: 10 },
+  yesNoBtn: { flex: 1, borderWidth: 1, borderColor: colorsTheme.border, borderRadius: 12, paddingVertical: 10, alignItems: "center" },
+  yesNoOn: { backgroundColor: colorsTheme.primary, borderColor: colorsTheme.primary },
+  yesNoText: { fontWeight: "800", color: colorsTheme.text },
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text },

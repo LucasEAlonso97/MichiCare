@@ -5,10 +5,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../../src/components/Loading";
 import { RequestStatusBadge } from "../../src/components/Badges";
 import { ContactLinks } from "../../src/components/ContactLinks";
-import { fonts, colorsTheme } from "../../src/themes/colors";
-import { AdoptionRequest, REQUEST_TYPE_LABEL, RequestStatus } from "../../src/types/cat";
+import { fonts, colorsTheme, palette } from "../../src/themes/colors";
+import { AdoptionRequest, REQUEST_STAGE, REQUEST_TYPE_LABEL, RequestStage, RequestStatus } from "../../src/types/cat";
+import { ChoiceChip } from "../../src/components/Choice";
 import { useAuth } from "../../src/lib/auth";
-import { listContacts, listShelterRequests, markAdoptedBy, setRequestStatus } from "../../src/lib/api";
+import { listContacts, listRequestProgress, listShelterRequests, markAdoptedBy, setRequestStatus } from "../../src/lib/api";
 import { Icon } from "../../src/components/Icon";
 import { PawRain } from "../../src/components/PawRain";
 import { useLoad } from "../../src/lib/useLoad";
@@ -20,10 +21,14 @@ export default function ShelterRequests() {
   const shelterId = profile!.shelterId!;
   const { data, error, loading, reload } = useLoad(async () => {
     const requests = await listShelterRequests(shelterId);
-    const contacts = await listContacts(requests.map((r) => r.userId));
-    return { requests, contacts };
+    const [contacts, progress] = await Promise.all([
+      listContacts(requests.map((r) => r.userId)),
+      listRequestProgress(requests.map((r) => r.id)).catch(() => ({}) as Awaited<ReturnType<typeof listRequestProgress>>),
+    ]);
+    return { requests, contacts, progress };
   }, [shelterId]);
   const [tab, setTab] = useState<Tab>("pendiente");
+  const [stage, setStage] = useState<RequestStage | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [openCommit, setOpenCommit] = useState<string | null>(null);
@@ -49,9 +54,11 @@ export default function ShelterRequests() {
   const visible = useMemo(
     () =>
       (data?.requests ?? []).filter((r) =>
-        tab === "pendiente" ? r.status === "pendiente" : r.status !== "pendiente"
+        tab === "pendiente"
+          ? r.status === "pendiente" && (!stage || (data?.progress[r.id]?.stage ?? "nueva") === stage)
+          : r.status !== "pendiente"
       ),
-    [data, tab]
+    [data, tab, stage]
   );
 
   if (loading) return <Loading text="Cargando solicitudes..." />;
@@ -79,6 +86,12 @@ export default function ShelterRequests() {
         <Pressable onPress={() => router.back()}>
           <Text style={styles.link}>‹ Panel</Text>
         </Pressable>
+        {profile?.isShelterOwner ? (
+          <Pressable style={styles.formBtn} onPress={() => router.push("/shelter/formulario")}>
+            <Icon name="clipboard-outline" size={16} color={colorsTheme.primary} />
+            <Text style={styles.link}>Formulario</Text>
+          </Pressable>
+        ) : null}
       </View>
       <Text style={styles.title}>Solicitudes</Text>
 
@@ -94,6 +107,17 @@ export default function ShelterRequests() {
           </Pressable>
         ))}
       </View>
+      {tab === "pendiente" && pendingCount > 0 ? (
+        <View style={styles.stageFilter}>
+          <ChoiceChip label="Todas" active={!stage} onPress={() => setStage(null)} />
+          {(Object.keys(REQUEST_STAGE) as RequestStage[]).map((s) => {
+            const n = (data?.requests ?? []).filter((r) => r.status === "pendiente" && (data?.progress[r.id]?.stage ?? "nueva") === s).length;
+            return n ? (
+              <ChoiceChip key={s} label={`${REQUEST_STAGE[s].emoji} ${REQUEST_STAGE[s].label} (${n})`} active={stage === s} onPress={() => setStage(stage === s ? null : s)} />
+            ) : null;
+          })}
+        </View>
+      ) : null}
       {actionError ? <Text style={styles.danger}>{actionError}</Text> : null}
 
       <FlatList
@@ -152,6 +176,19 @@ export default function ShelterRequests() {
                 </Pressable>
               ) : null}
               {contact ? <ContactLinks contact={contact} /> : null}
+
+              <Pressable style={styles.detailRow} onPress={() => router.push(`/shelter/solicitud/${r.id}`)} accessibilityLabel={`Ver solicitud de ${r.applicant?.displayName ?? ""}`}>
+                {r.status === "pendiente" ? (
+                  <Text style={styles.stageTag}>
+                    {REQUEST_STAGE[data?.progress[r.id]?.stage ?? "nueva"].emoji} {REQUEST_STAGE[data?.progress[r.id]?.stage ?? "nueva"].label}
+                  </Text>
+                ) : null}
+                <Text style={styles.detailText}>
+                  {r.answers.length ? `📋 ${r.answers.length} ${r.answers.length === 1 ? "respuesta" : "respuestas"}` : "📋 Sin respuestas"}
+                  {data?.progress[r.id]?.notes ? ` · 📝 ${data.progress[r.id].notes} ${data.progress[r.id].notes === 1 ? "nota" : "notas"}` : ""}
+                </Text>
+                <Text style={styles.detailLink}>Ver más ›</Text>
+              </Pressable>
 
               {r.status === "pendiente" && (
                 <View style={styles.actions}>
@@ -220,7 +257,30 @@ export default function ShelterRequests() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colorsTheme.bg, paddingHorizontal: 16 },
-  topBar: { paddingVertical: 12 },
+  topBar: { paddingVertical: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  formBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  stageFilter: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: colorsTheme.border,
+    paddingTop: 8,
+    marginTop: 4,
+  },
+  stageTag: {
+    backgroundColor: palette.mielLight,
+    color: colorsTheme.text,
+    fontWeight: "800",
+    fontSize: 12,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    overflow: "hidden",
+  },
+  detailText: { flex: 1, color: colorsTheme.muted, fontSize: 12, fontWeight: "700" },
+  detailLink: { color: colorsTheme.primary, fontWeight: "800" },
   link: { color: colorsTheme.primary, fontWeight: "700" },
   danger: { color: colorsTheme.error, marginBottom: 8 },
   title: { fontSize: 22, fontFamily: fonts.title, color: colorsTheme.text, marginBottom: 12 },

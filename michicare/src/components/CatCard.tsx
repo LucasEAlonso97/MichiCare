@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
+import { Cat, formatAge, LOOKING_FOR_LABEL, personalityLabel } from "../types/cat";
 import { fonts, colorsTheme, palette } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
 import { FavoriteButton } from "./FavoriteButton";
@@ -19,12 +19,15 @@ type Props = {
 export function catTraits(cat: Cat, max = 4): string[] {
   const t: string[] = [];
   const o = cat.sex === "hembra" ? "a" : "o";
+  // Primero el carácter (lo que más dice de cada michi), después convivencia y salud
+  (cat.personality ?? []).slice(0, 2).forEach((p) => t.push(personalityLabel(p, cat.sex)));
   if (cat.goodWithKids) t.push("🧒 Ama a los chicos");
   if (cat.goodWithCats) t.push("🐱 Sociable con gatos");
   if (cat.goodWithDogs) t.push("🐶 Convive con perros");
   if (cat.vaccinated) t.push(`💉 Vacunad${o}`);
   if (cat.neutered) t.push(`✂️ Castrad${o}`);
   if (cat.dewormed) t.push(`🌿 Desparasitad${o}`);
+  if (cat.fivFelv === "negativo") t.push("🩺 FIV/FeLV negativo");
   return t.slice(0, max);
 }
 

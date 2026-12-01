@@ -2,8 +2,14 @@ import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { colorsTheme } from "../themes/colors";
+import { ChoiceChip } from "./Choice";
 import {
   CatInput,
+  FIV_FELV,
+  FivFelv,
+  MAX_PERSONALITY,
+  PERSONALITIES,
+  personalityLabel,
   CatStatus,
   LOOKING_FOR_LABEL,
   LookingFor,
@@ -29,6 +35,10 @@ const EMPTY: CatInput = {
   goodWithDogs: false,
   goodWithKids: false,
   description: "",
+  fivFelv: "sin_testear",
+  personality: [],
+  color: "",
+  specialNeeds: "",
 };
 
 type Props = {
@@ -157,6 +167,15 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
         ]}
         onChange={(v) => set("sex", v)}
       />
+      <Text style={styles.label}>Color o pelaje</Text>
+      <TextInput
+        style={styles.input}
+        value={data.color}
+        onChangeText={(v) => set("color", v)}
+        maxLength={40}
+        placeholder="Ej: atigrado gris, negro, tricolor"
+        placeholderTextColor={colorsTheme.placeholder}
+      />
 
       {/* Publicación */}
       <Text style={styles.section}>Publicación</Text>
@@ -187,6 +206,28 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
       <Toggle label="Castrado/a" value={data.neutered} onChange={(v) => set("neutered", v)} />
       <Toggle label="Vacunado/a" value={data.vaccinated} onChange={(v) => set("vaccinated", v)} />
       <Toggle label="Desparasitado/a" value={data.dewormed} onChange={(v) => set("dewormed", v)} />
+      <Text style={styles.label}>Test de FIV / FeLV</Text>
+      <View style={styles.wrap}>
+        {(Object.keys(FIV_FELV) as FivFelv[]).map((k) => (
+          <ChoiceChip key={k} label={FIV_FELV[k]} active={data.fivFelv === k} onPress={() => set("fivFelv", k)} />
+        ))}
+      </View>
+      {data.fivFelv !== "sin_testear" && data.fivFelv !== "negativo" ? (
+        <Text style={styles.hint}>
+          Un michi positivo puede tener una vida larga y feliz. Contá en “Necesidades especiales” qué cuidados necesita.
+        </Text>
+      ) : null}
+      <Text style={styles.label}>Necesidades especiales</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        value={data.specialNeeds}
+        onChangeText={(v) => set("specialNeeds", v)}
+        maxLength={500}
+        placeholder="Ej: le falta un ojo, dieta renal, medicación diaria (dejalo vacío si no tiene)"
+        placeholderTextColor={colorsTheme.placeholder}
+        multiline
+      />
+      <Text style={styles.label}>Otras notas de salud</Text>
       <TextInput
         style={[styles.input, styles.multiline]}
         value={data.healthNotes}
@@ -195,6 +236,28 @@ export function CatForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
         placeholderTextColor={colorsTheme.placeholder}
         multiline
       />
+
+      {/* Carácter */}
+      <Text style={styles.section}>Carácter</Text>
+      <Text style={styles.hint}>Elegí hasta {MAX_PERSONALITY}: ayuda a que lo encuentre la familia indicada.</Text>
+      <View style={styles.wrap}>
+        {PERSONALITIES.map((p) => {
+          const on = data.personality.includes(p);
+          return (
+            <ChoiceChip
+              key={p}
+              label={personalityLabel(p, data.sex)}
+              active={on}
+              onPress={() =>
+                set(
+                  "personality",
+                  on ? data.personality.filter((x) => x !== p) : data.personality.length < MAX_PERSONALITY ? [...data.personality, p] : data.personality
+                )
+              }
+            />
+          );
+        })}
+      </View>
 
       {/* Convivencia */}
       <Text style={styles.section}>Convivencia</Text>
@@ -285,6 +348,8 @@ const styles = StyleSheet.create({
     color: colorsTheme.inputText,
   },
   multiline: { minHeight: 80, textAlignVertical: "top" },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  hint: { fontSize: 12, color: colorsTheme.muted, lineHeight: 17 },
   thumb: { width: 90, height: 90, borderRadius: 12 },
   mainThumb: { borderWidth: 3, borderColor: colorsTheme.highlight },
   thumbLabel: { fontSize: 9, color: colorsTheme.muted, textAlign: "center", marginTop: 3, width: 90 },

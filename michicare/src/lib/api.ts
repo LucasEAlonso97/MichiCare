@@ -2,6 +2,10 @@ import { Image } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import { supabase } from "./supabase";
 import {
+  AdoptionQuestion,
+  RequestAnswer,
+  RequestNote,
+  RequestStage,
   ReportReason,
   Followup,
   HealthKind,
@@ -19,7 +23,7 @@ import {
 // ───────────── Mapeo DB ↔ app ─────────────
 
 const CAT_COLUMNS =
-  "id, shelter_id, adopter_id, adopted_at, name, photos, age_months, sex, urgency, status, looking_for, neutered, vaccinated, dewormed, health_notes, good_with_cats, good_with_dogs, good_with_kids, description, created_at";
+  "id, shelter_id, adopter_id, adopted_at, name, photos, age_months, sex, urgency, status, looking_for, neutered, vaccinated, dewormed, health_notes, good_with_cats, good_with_dogs, good_with_kids, description, fiv_felv, personality, color, special_needs, created_at";
 
 type CatRow = {
   id: string;
@@ -39,6 +43,10 @@ type CatRow = {
   good_with_dogs: boolean;
   good_with_kids: boolean;
   description: string;
+  fiv_felv?: Cat["fivFelv"];
+  personality?: Cat["personality"];
+  color?: string;
+  special_needs?: string;
   created_at: string;
   adopter_id?: string | null;
   adopted_at?: string | null;
@@ -67,6 +75,10 @@ function toCat(r: CatRow): Cat {
     goodWithDogs: r.good_with_dogs,
     goodWithKids: r.good_with_kids,
     description: r.description,
+    fivFelv: r.fiv_felv ?? "sin_testear",
+    personality: r.personality ?? [],
+    color: r.color ?? "",
+    specialNeeds: r.special_needs ?? "",
     createdAt: new Date(r.created_at).getTime(),
     adopterId: r.adopter_id ?? null,
     adoptedAt: r.adopted_at ? new Date(r.adopted_at).getTime() : null,
@@ -90,6 +102,10 @@ function toRow(c: CatInput) {
     good_with_dogs: c.goodWithDogs,
     good_with_kids: c.goodWithKids,
     description: c.description,
+    fiv_felv: c.fivFelv,
+    personality: c.personality,
+    color: c.color.trim(),
+    special_needs: c.specialNeeds.trim(),
   };
 }
 
@@ -204,7 +220,7 @@ export async function deleteCat(id: string): Promise<void> {
 
 // ───────────── Solicitudes ─────────────
 
-const REQ_COLUMNS = "id, cat_id, user_id, type, status, housing, has_other_pets, message, commitments, created_at";
+const REQ_COLUMNS = "id, cat_id, user_id, type, status, housing, has_other_pets, message, commitments, answers, created_at";
 
 type ReqRow = {
   id: string;
@@ -216,6 +232,7 @@ type ReqRow = {
   has_other_pets: boolean;
   message: string;
   commitments?: string[] | null;
+  answers?: RequestAnswer[] | null;
   created_at: string;
   cat?: {
     id: string;
@@ -240,6 +257,7 @@ function toRequest(r: ReqRow): AdoptionRequest {
     hasOtherPets: r.has_other_pets,
     message: r.message,
     commitments: r.commitments ?? [],
+    answers: r.answers ?? [],
     createdAt: new Date(r.created_at).getTime(),
     cat: r.cat
       ? {
@@ -267,9 +285,11 @@ export async function createRequest(
     hasOtherPets: boolean;
     message: string;
     commitments: string[];
+    answers?: RequestAnswer[];
   }
 ): Promise<void> {
   const res = await supabase.from("adoption_requests").insert({
+    answers: data.answers ?? [],
     user_id: userId,
     cat_id: data.catId,
     type: data.type,
@@ -312,6 +332,72 @@ export async function listShelterRequests(shelterId: string): Promise<AdoptionRe
 
 export async function setRequestStatus(id: string, status: RequestStatus): Promise<void> {
   check(await supabase.from("adoption_requests").update({ status }).eq("id", id));
+}
+
+/** Una solicitud recibida, para la pantalla de detalle del refugio. */
+export async function getShelterRequest(id: string): Promise<AdoptionRequest | null> {
+  const row = check<ReqRow | null>(
+    await supabase
+      .from("adoption_requests")
+      .select(
+        `${REQ_COLUMNS}, cat:cats!inner(id, name, photos, shelter_id, status, sex), applicant:profiles!adoption_requests_user_id_fkey(display_name, city)`
+      )
+      .eq("id", id)
+      .maybeSingle()
+  );
+  return row ? toRequest(row) : null;
+}
+
+// ───────────── Seguimiento interno (solo el equipo del refugio) ─────────────
+
+export type RequestProgress = { stage: RequestStage; notes: number };
+
+/** Etapa y cantidad de notas de cada solicitud. */
+export async function listRequestProgress(ids: string[]): Promise<Record<string, RequestProgress>> {
+  if (!ids.length) return {};
+  const [stages, notes] = await Promise.all([
+    supabase.from("request_progress").select("request_id, stage").in("request_id", ids),
+    supabase.from("request_notes").select("request_id").in("request_id", ids),
+  ]);
+  const out: Record<string, RequestProgress> = {};
+  ids.forEach((id) => (out[id] = { stage: "nueva", notes: 0 }));
+  check<{ request_id: string; stage: RequestStage }[]>(stages).forEach((r) => (out[r.request_id].stage = r.stage));
+  check<{ request_id: string }[]>(notes).forEach((r) => out[r.request_id].notes++);
+  return out;
+}
+
+export async function setRequestStage(requestId: string, userId: string, stage: RequestStage): Promise<void> {
+  check(
+    await supabase
+      .from("request_progress")
+      .upsert({ request_id: requestId, stage, updated_by: userId, updated_at: new Date().toISOString() })
+  );
+}
+
+export async function listRequestNotes(requestId: string): Promise<RequestNote[]> {
+  type Row = { id: string; author_id: string | null; body: string; created_at: string; author?: { display_name: string } | null };
+  const rows = check<Row[]>(
+    await supabase
+      .from("request_notes")
+      .select("id, author_id, body, created_at, author:profiles!request_notes_author_id_fkey(display_name)")
+      .eq("request_id", requestId)
+      .order("created_at")
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    authorId: r.author_id,
+    authorName: r.author?.display_name || "Alguien del equipo",
+    body: r.body,
+    createdAt: new Date(r.created_at).getTime(),
+  }));
+}
+
+export async function addRequestNote(requestId: string, userId: string, body: string): Promise<void> {
+  check(await supabase.from("request_notes").insert({ request_id: requestId, author_id: userId, body: body.trim() }));
+}
+
+export async function deleteRequestNote(id: string): Promise<void> {
+  check(await supabase.from("request_notes").delete().eq("id", id));
 }
 
 /** Contactos de varios perfiles (solo vuelven los que RLS permite ver). */
@@ -427,8 +513,18 @@ export type PublicShelter = {
   needs: string | null;
   donationAlias: string | null;
   commitments: string | null;
+  questions: AdoptionQuestion[];
   verified: boolean;
 };
+
+/** Guarda el formulario propio del refugio (solo la cuenta del refugio). */
+export async function saveMyQuestions(userId: string, questions: AdoptionQuestion[]): Promise<void> {
+  const clean = questions
+    .map((q) => ({ ...q, text: q.text.trim() }))
+    .filter((q) => q.text.length > 0)
+    .slice(0, 15);
+  check(await supabase.from("profiles").update({ adoption_questions: clean }).eq("id", userId));
+}
 
 export async function getShelter(id: string): Promise<PublicShelter | null> {
   type Row = {
@@ -440,12 +536,13 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     shelter_needs: string | null;
     donation_alias: string | null;
     adoption_commitments: string | null;
+    adoption_questions: AdoptionQuestion[] | null;
     verified: boolean;
   };
   const row = check<Row | null>(
     await supabase
       .from("profiles")
-      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments, verified")
+      .select("id, role, display_name, city, shelter_description, shelter_needs, donation_alias, adoption_commitments, adoption_questions, verified")
       .eq("id", id)
       .maybeSingle()
   );
@@ -458,6 +555,7 @@ export async function getShelter(id: string): Promise<PublicShelter | null> {
     needs: row.shelter_needs,
     donationAlias: row.donation_alias,
     commitments: row.adoption_commitments,
+    questions: row.adoption_questions ?? [],
     verified: row.verified,
   };
 }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "./Icon";
 import { colorsTheme, palette } from "../themes/colors";
-import { Cat, formatAge } from "../types/cat";
+import { Cat, formatAge, personalityLabel } from "../types/cat";
 import { michiUrl } from "../lib/links";
 
 const WHATSAPP_GREEN = "#1FA855";
@@ -19,14 +19,18 @@ export function catShareText(cat: Cat, shelterName?: string | null): string {
     `${cat.sex === "hembra" ? "Hembra" : "Macho"} · ${formatAge(cat.ageMonths)}${zone ? ` · ${zone}` : ""}`,
     desc ? (desc.length > 160 ? `${desc.slice(0, 157)}…` : desc) : "",
     living.length ? `Se lleva bien con ${living.join(", ").replace(/, ([^,]*)$/, " y $1")} 💛` : "",
-    "",
+    cat.personality.length ? cat.personality.slice(0, 3).map((p) => personalityLabel(p, cat.sex)).join(" · ") : "",
+    [cat.neutered && (cat.sex === "hembra" ? "Castrada" : "Castrado"), cat.vaccinated && (cat.sex === "hembra" ? "vacunada" : "vacunado"), cat.fivFelv === "negativo" && "FIV/FeLV negativo"]
+      .filter(Boolean)
+      .join(", ")
+      .replace(/^./, (c) => c.toUpperCase()),
+  ];
+  const footer = [
     `Conocé a ${cat.name} 👉 ${michiUrl(cat.id)}`,
     shelterName || cat.shelter?.displayName ? `— ${shelterName || cat.shelter?.displayName} en MichiCare` : "",
   ];
-  return lines
-    .filter((l, i) => l !== "" || i === 4)
-    .join("\n")
-    .trim();
+  const clean = (l: string[]) => l.filter((x) => x.trim() !== "").join("\n");
+  return `${clean(lines)}\n\n${clean(footer)}`;
 }
 
 export function ShareCatButtons({ cat, shelterName }: { cat: Cat; shelterName?: string | null }) {
