@@ -3,6 +3,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
+import { PushCard } from "../src/components/PushCard";
+import { ZoneField } from "../src/components/ZonePicker";
+import { isKnownZone } from "../src/lib/zones";
 import { FormField, formStyles } from "../src/components/FormField";
 import { fonts, colorsTheme, palette } from "../src/themes/colors";
 import { useAuth } from "../src/lib/auth";
@@ -107,13 +110,14 @@ export default function ProfileScreen() {
                 setSaved(false);
               }}
             />
-            <FormField
-              label="Ciudad / zona *"
+            <ZoneField
+              label="Zona *"
               value={city}
-              onChangeText={(v) => {
+              onChange={(v) => {
                 setCity(v);
                 setSaved(false);
               }}
+              hint={city && !isKnownZone(city) ? "Elegí tu zona de la lista: así los avisos y los tránsitos te encuentran" : undefined}
             />
             {isShelter && (
               <FormField
@@ -184,6 +188,9 @@ export default function ProfileScreen() {
               </View>
             </>
           )}
+
+          <Text style={styles.section}>Notificaciones</Text>
+          <PushCard variant="full" />
 
           <Text style={styles.section}>Contacto privado</Text>
           <Text style={styles.muted}>

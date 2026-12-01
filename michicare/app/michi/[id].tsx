@@ -9,6 +9,7 @@ import { getCat, registerCatView } from "../../src/lib/api";
 import { useEffect } from "react";
 import { useLoad } from "../../src/lib/useLoad";
 import { ReportLink } from "../../src/components/ReportLink";
+import { ShareCatButtons } from "../../src/components/ShareCatButtons";
 
 /** Ficha pública de un michi: se abre desde el QR de la tarjeta o un link, sin necesidad de cuenta. */
 export default function PublicMichi() {
@@ -75,7 +76,8 @@ export default function PublicMichi() {
               {!profile ? (
                 <Text style={styles.ctaHint}>Creá tu cuenta gratis en un minuto para postularte. 🧡</Text>
               ) : null}
-              <Text style={styles.footer}>¿Conocés a alguien que pueda adoptar{lo}? Compartí este link.</Text>
+              <Text style={styles.footer}>¿Conocés a alguien que pueda adoptar{lo}? Compartilo 👇</Text>
+              <ShareCatButtons cat={cat} />
             </>
           ) : (
             <Pressable

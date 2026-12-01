@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatCard } from "../../src/components/CatCard";
 import { FadeIn } from "../../src/components/FadeIn";
+import { PushCard } from "../../src/components/PushCard";
 import { HeaderActions } from "../../src/components/HeaderActions";
 import { Icon, IconName } from "../../src/components/Icon";
 import { ErrorView, Loading } from "../../src/components/Loading";
@@ -271,6 +272,10 @@ export default function UserHome() {
             {mine?.foster?.active ? "Estás disponible ✓" : mine?.foster ? "En pausa" : "Ofrecete a cuidar un michi por un tiempo"}
           </Text>
         </Pressable>
+      </View>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
+        <PushCard />
       </View>
 
       {/* Mis michis adoptados (si hay más de uno) */}

@@ -125,6 +125,19 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
       a la persona le llega un aviso y decide si se postula. Un pedido por michi y persona, máximo 30 por día por refugio.
       Se puede pausar o dar de baja. Acceso desde el inicio, la página pública del refugio y el panel ("Tránsitos").
 - [x] **Edad en años y meses**: se carga como años + meses y se muestra "2 años y 4 meses".
+- [x] **Zonas fijas** (`src/lib/zones.ts`): se elige de una lista con buscador — 48 barrios de CABA, partidos de GBA
+      Norte/Oeste/Sur, Gran La Plata, interior de Buenos Aires y provincias. Se guarda "Palermo, CABA". En los avisos se
+      puede elegir una región entera ("CABA", "GBA Sur") o barrios puntuales. Las zonas viejas escritas a mano siguen
+      andando; el perfil sugiere elegir de la lista.
+- [x] **Compartir por WhatsApp**: en la ficha (pública, del adoptante y del refugio) botón WhatsApp con texto armado
+      (urgencia, edad, zona, convivencia, link) y "Compartir" con la foto donde el celu lo permite.
+- [x] **Notificaciones push**: cada aviso de la campanita llega también al celu, con la app cerrada.
+      Se activan por celu desde el inicio, la campanita o el perfil. Android/compu: directo. iPhone: primero hay que
+      agregar MichiCare a la pantalla de inicio (la app lo explica). Al cerrar sesión, ese celu deja de recibir.
+      Cómo funciona: tabla `push_subscriptions` → trigger en `notifications` → `pg_net` llama a la función
+      `send-push` (Supabase Edge Function, `supabase/functions/send-push`) que manda el push con web-push.
+      Las claves VAPID las generó la propia función y viven en `private.push_config` (nadie las ve desde la app; la
+      clave pública se pide con `push_public_key()`). Si se cambia la función, se vuelve a desplegar desde Supabase.
 
 ## Ficha del gatito
 - Nombre, fotos (hasta 6)
@@ -145,11 +158,11 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 ### Pruebas automáticas (`.github/workflows/tests.yml`)
 Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
 - **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
-  y comprueba 59 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  y comprueba 71 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
   solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
-- **Pantallas** (`michicare/e2e/`, Playwright): 16 recorridos con Supabase simulado (bienvenida, registro con términos,
+- **Pantallas** (`michicare/e2e/`, Playwright): 19 recorridos con Supabase simulado (bienvenida, registro con términos,
   ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos,
-  avisos por zona, tránsitos, edad, campanita).
+  avisos por zona, tránsitos, edad, campanita, zonas, WhatsApp, push).
   Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.
 
 ### Aviso de errores (Sentry)
@@ -161,5 +174,3 @@ Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en ro
 - Borrar del Storage las fotos que se quitan de un gatito.
 - Aprobación/verificación de refugios.
 - Confirmación de email.
-- Notificaciones **push** (con la app cerrada): requiere development build (no anda en Expo Go/Android).
-  La tabla `notifications` ya existe; faltaría guardar el push token y enviar desde la base.

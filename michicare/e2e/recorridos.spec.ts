@@ -16,7 +16,10 @@ test.describe("Sin cuenta", () => {
   test("el registro exige aceptar términos y privacidad", async ({ page }) => {
     await page.goto("auth/register");
     await page.getByPlaceholder("Tu nombre").fill("Lucía");
-    await page.getByPlaceholder("Ej: Palermo, CABA").fill("CABA");
+    await page.getByLabel("Zona *: sin elegir").click();
+    await page.getByLabel("Buscar zona").fill("paler");
+    await page.getByText("Palermo", { exact: true }).click();
+    await expect(page.getByLabel("Zona *: Palermo, CABA")).toBeVisible();
     await page.getByPlaceholder("Ej: 11 2345 6789").fill("11 2345 6789");
     await page.getByPlaceholder("tu@email.com").fill("lucia@test.local");
     await page.getByPlaceholder("Mínimo 6 caracteres").fill("123456");
@@ -106,7 +109,7 @@ test.describe("Avisos, tránsitos y edad", () => {
     await login(page);
     await page.getByLabel("Avisos de michis nuevos").click();
     await expect(page.getByText("Avisame de michis nuevos")).toBeVisible();
-    await page.getByRole("checkbox", { name: "CABA" }).click();
+    await page.getByRole("checkbox", { name: "+ CABA" }).click();
     await page.getByText("Adoptar", { exact: true }).click();
     await page.getByText("Solo los urgentes").click();
     await expect(page.getByText("CABA · adopción · solo urgentes")).toBeVisible();
@@ -158,5 +161,71 @@ test.describe("Avisos, tránsitos y edad", () => {
     await expect(page.getByText("Algo que la app todavía no conoce")).toBeVisible();
     await page.getByText("Nuevo michi urgente: Pimienta").click();
     await expect(page).toHaveURL(/\/user\/cat\/c1/);
+  });
+});
+
+test.describe("Zonas, WhatsApp y notificaciones push", () => {
+  test("en los avisos se puede sumar un barrio con el buscador", async ({ page }) => {
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.goto("avisos");
+    await page.getByRole("checkbox", { name: "Buscar barrio o partido" }).click();
+    await page.getByLabel("Buscar zona").fill("quilmes");
+    await page.getByText("Quilmes", { exact: true }).click();
+    await page.getByRole("checkbox", { name: "+ GBA Norte" }).click();
+    await page.getByText("Activar avisos").click();
+    await expect(page.getByText("¡Listo! Te vamos a avisar")).toBeVisible();
+    const saved = JSON.parse(calls.find((c) => c.url.includes("/cat_alerts"))!.body);
+    expect(saved.zones).toEqual(["Quilmes, GBA Sur", "GBA Norte"]);
+  });
+
+  test("la ficha pública se comparte por WhatsApp con texto y link", async ({ page, context }) => {
+    await mockSupabase(page, "anon");
+    await context.route("https://wa.me/**", (r) => r.fulfill({ status: 200, body: "ok" }));
+    await page.goto("michi/c1");
+    const popup = page.waitForEvent("popup");
+    await page.getByLabel("Compartir a Pimienta por WhatsApp").click();
+    const url = decodeURIComponent((await popup).url());
+    expect(url).toContain("https://wa.me/?text=");
+    expect(url).toContain("¡URGENTE! Pimienta busca un tránsito");
+    expect(url).toContain("/MichiCare/michi/c1");
+  });
+
+  test("se activan las notificaciones push en este celu", async ({ page }) => {
+    // El navegador de prueba no tiene push real (y en GitHub ni siquiera trae la función): simulamos
+    // el permiso, el service worker y el servicio de push.
+    await page.addInitScript(() => {
+      const fake = {
+        endpoint: "https://push.example.com/celu-de-prueba",
+        toJSON: () => ({ keys: { p256dh: "clave-publica", auth: "secreto" } }),
+        unsubscribe: async () => true,
+      };
+      let subscribed = false;
+      const pushManager = {
+        getSubscription: async () => (subscribed ? fake : null),
+        subscribe: async () => {
+          subscribed = true;
+          return fake;
+        },
+      };
+      let permission = "default";
+      const FakeNotification = {
+        get permission() {
+          return permission;
+        },
+        requestPermission: async () => (permission = "granted"),
+      };
+      Object.defineProperty(window, "Notification", { value: FakeNotification, configurable: true });
+      Object.defineProperty(window, "PushManager", { value: function PushManager() {}, configurable: true });
+      if (navigator.serviceWorker)
+        Object.defineProperty(navigator.serviceWorker, "ready", { value: Promise.resolve({ pushManager }), configurable: true });
+    });
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.goto("profile");
+    await page.getByText("Activar en este celu").click();
+    await expect(page.getByText("Notificaciones activadas ✓")).toBeVisible();
+    const saved = calls.find((c) => c.url.includes("/rpc/save_push_subscription"));
+    expect(JSON.parse(saved!.body)).toEqual({ p_endpoint: "https://push.example.com/celu-de-prueba", p_p256dh: "clave-publica", p_auth: "secreto" });
   });
 });

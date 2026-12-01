@@ -13,6 +13,7 @@ import { FavoriteButton } from "../../../src/components/FavoriteButton";
 import { useLoad } from "../../../src/lib/useLoad";
 import { ShareStoryButton } from "../../../src/components/ShareStoryButton";
 import { ReportLink } from "../../../src/components/ReportLink";
+import { ShareCatButtons } from "../../../src/components/ShareCatButtons";
 
 export default function UserCatDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,6 +65,7 @@ export default function UserCatDetail() {
               }}
             />
           </View>
+          <ShareCatButtons cat={cat} />
           <ShareStoryButton catId={cat.id} compact />
           {cat.status === "en_proceso" && (
             <Text style={styles.note}>Este gatito ya tiene una solicitud en proceso, pero podés postularte igual.</Text>

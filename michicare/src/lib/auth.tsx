@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { authRedirectUrl, supabase } from "./supabase";
 import { Profile, UserRole } from "../types/cat";
 import { setErrorContext } from "./errors";
+import { disablePush, refreshPush } from "./push";
 
 export type SignUpData = {
   email: string;
@@ -92,6 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Si este celu ya tenía las push activadas, se vuelven a guardar para esta cuenta
+  useEffect(() => {
+    if (profile?.id) refreshPush();
+  }, [profile?.id]);
+
   // Sentry solo sabe el tipo de cuenta, nunca quién es
   useEffect(() => setErrorContext(profile ? (profile.shelterId ? "refugio" : "adoptante") : null), [profile]);
 
@@ -157,6 +163,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return (await loadSession(data.session))!;
     },
     signOut: async () => {
+      // Que este celu deje de recibir avisos de esta cuenta
+      await disablePush().catch(() => {});
       await supabase.auth.signOut();
     },
     sendPasswordReset: async (email) => {

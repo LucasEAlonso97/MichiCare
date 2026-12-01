@@ -6,6 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorView, Loading } from "../src/components/Loading";
 import { Icon } from "../src/components/Icon";
 import { CheckRow, ChoiceChip, Options } from "../src/components/Choice";
+import { PushCard } from "../src/components/PushCard";
+import { ZonePickerModal } from "../src/components/ZonePicker";
 import { formStyles } from "../src/components/FormField";
 import { colorsTheme, fonts, palette } from "../src/themes/colors";
 import { useAuth } from "../src/lib/auth";
@@ -31,6 +33,7 @@ export default function AlertsScreen() {
   );
   const [form, setForm] = useState<CatAlert>(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -44,8 +47,10 @@ export default function AlertsScreen() {
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
 
   const existing = data?.alert ?? null;
-  // Zonas para elegir: las de los refugios + las que ya tenía elegidas
-  const zones = [...new Set([...(data?.zones ?? []), ...form.zones])];
+  // Sugerencias: las regiones grandes y las zonas donde ya hay refugios (sin repetir las elegidas)
+  const suggestions = [...new Set(["CABA", "GBA Norte", "GBA Oeste", "GBA Sur", ...(data?.zones ?? [])])].filter(
+    (z) => !form.zones.includes(z)
+  );
   const set = <K extends keyof CatAlert>(k: K, v: CatAlert[K]) => {
     setMsg("");
     setForm((f) => ({ ...f, [k]: v }));
@@ -102,6 +107,8 @@ export default function AlertsScreen() {
           </Text>
         </View>
 
+        <PushCard />
+
         {existing ? (
           <View style={[styles.status, !existing.active && styles.statusPaused]}>
             <Icon name={existing.active ? "notifications" : "notifications-off-outline"} size={18} color={existing.active ? palette.salviaDark : colorsTheme.muted} />
@@ -110,16 +117,27 @@ export default function AlertsScreen() {
         ) : null}
 
         <Text style={styles.label}>¿En qué zonas?</Text>
-        <Text style={styles.muted}>Si no elegís ninguna, te avisamos de todas.</Text>
-        {zones.length ? (
+        <Text style={styles.muted}>Podés elegir una zona entera (como “CABA”) o barrios puntuales. Si no elegís ninguna, te avisamos de todas.</Text>
+        {form.zones.length ? (
           <View style={styles.wrap}>
-            {zones.map((z) => (
-              <ChoiceChip key={z} label={z} icon="location-outline" active={form.zones.includes(z)} onPress={() => toggleZone(z)} />
+            {form.zones.map((z) => (
+              <ChoiceChip key={z} label={`${z}  ✕`} icon="location" active onPress={() => toggleZone(z)} />
             ))}
           </View>
-        ) : (
-          <Text style={styles.muted}>Todavía no hay refugios con michis publicados: te avisamos de cualquier zona.</Text>
-        )}
+        ) : null}
+        <View style={styles.wrap}>
+          {suggestions.map((z) => (
+            <ChoiceChip key={z} label={`+ ${z}`} active={false} onPress={() => toggleZone(z)} />
+          ))}
+          <ChoiceChip label="Buscar barrio o partido" icon="search" active={false} onPress={() => setPicker(true)} />
+        </View>
+        <ZonePickerModal
+          visible={picker}
+          regions
+          title="Agregar zona"
+          onClose={() => setPicker(false)}
+          onPick={(z) => !form.zones.includes(z) && set("zones", [...form.zones, z])}
+        />
 
         <Text style={styles.label}>¿Qué buscás?</Text>
         <Options
