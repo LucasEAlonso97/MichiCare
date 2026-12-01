@@ -33,6 +33,10 @@ function cat(i: number, name: string, extra: Record<string, unknown> = {}) {
     good_with_dogs: false,
     good_with_kids: true,
     description: "Muy mimosa y tranquila.",
+    fiv_felv: "negativo",
+    personality: ["mimoso", "jugueton"],
+    color: "Atigrada gris",
+    special_needs: "",
     created_at: now,
     shelter,
     ...extra,
@@ -43,6 +47,29 @@ export const CATS = [
   cat(1, "Pimienta", { urgency: "alta", looking_for: "transito", age_months: 2 }),
   cat(2, "Tom", { sex: "macho", age_months: 38, good_with_dogs: true, photos: [] }),
 ];
+
+// Formulario propio del refugio
+export const QUESTIONS = [
+  { id: "q1", text: "¿Alquilás? ¿Te permiten mascotas?", kind: "texto", required: true, for: "ambos" },
+  { id: "q2", text: "¿Aceptás una visita al hogar?", kind: "si_no", required: true, for: "adopcion" },
+];
+
+// Una solicitud recibida por el refugio
+const REQUEST = {
+  id: "r1",
+  cat_id: "c1",
+  user_id: "22222222-2222-2222-2222-222222222222",
+  type: "transito",
+  status: "pendiente",
+  housing: "casa",
+  has_other_pets: false,
+  message: "Tengo un cuarto libre y trabajo desde casa",
+  commitments: ["Poner redes"],
+  answers: [{ question: "¿Alquilás? ¿Te permiten mascotas?", answer: "No, la casa es propia" }],
+  created_at: now,
+  cat: { id: "c1", name: "Pimienta", photos: [PHOTO], shelter_id: UID, status: "disponible", sex: "hembra" },
+  applicant: { display_name: "Ana", city: "Palermo, CABA" },
+};
 
 function jwt() {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -124,6 +151,34 @@ export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
     if (url.includes("/rpc/push_public_key")) return json(route, "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U");
     if (url.includes("/rpc/")) return json(route, []);
 
+    // Perfil público del refugio (getShelter pide las preguntas): siempre es un refugio
+    if (url.includes("/rest/v1/profiles") && method === "GET" && url.includes("adoption_questions"))
+      return json(route, {
+        id: UID,
+        role: "shelter",
+        display_name: "Patitas Felices",
+        city: "CABA",
+        shelter_description: "Rescatamos michis en CABA.",
+        shelter_needs: null,
+        donation_alias: null,
+        adoption_commitments: "Firmar el contrato en persona",
+        adoption_questions: QUESTIONS,
+        verified: true,
+      });
+    if (url.includes("/rest/v1/adoption_requests")) {
+      if (method !== "GET") return json(route, null, 201);
+      return json(route, /[?&]id=eq\./.test(url) ? REQUEST : [REQUEST]);
+    }
+    if (url.includes("/rest/v1/request_progress")) {
+      if (method !== "GET") return json(route, null, 201);
+      return json(route, [{ request_id: "r1", stage: "contactada" }]);
+    }
+    if (url.includes("/rest/v1/request_notes")) {
+      if (method !== "GET") return json(route, null, 201);
+      if (url.includes("author"))
+        return json(route, [{ id: "n1", author_id: UID, body: "Hablamos por teléfono, muy buena onda", created_at: now, author: { display_name: "Patitas Felices" } }]);
+      return json(route, [{ request_id: "r1" }]);
+    }
     if (url.includes("/rest/v1/profiles"))
       return json(route, {
         id: UID,

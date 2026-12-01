@@ -80,16 +80,31 @@ test.describe("Adoptante", () => {
     expect(names[0]).toBe("Pimienta"); // la urgente primero
   });
 
-  test("no puede postularse sin aceptar el compromiso", async ({ page }) => {
+  test("se postula respondiendo el formulario del refugio y aceptando el compromiso", async ({ page }) => {
+    // (el beforeEach ya inició sesión; volvemos a armar el mock para ver las llamadas)
+    const calls = await mockSupabase(page, "user");
     await page.goto("user/request/c2?type=adopcion");
+    await expect(page.getByText("Preguntas de Patitas Felices 📋")).toBeVisible();
     await page.getByPlaceholder(/Contá sobre vos/).fill("Tengo un patio enorme y mucho amor para dar");
     await page.getByText("Enviar solicitud").click();
+    await expect(page.getByText("Falta responder: “¿Alquilás? ¿Te permiten mascotas?”")).toBeVisible();
+    await page.getByLabel("¿Alquilás? ¿Te permiten mascotas?").fill("No, la casa es mía");
+    await page.getByLabel("¿Aceptás una visita al hogar?: Sí").click();
+    await page.getByText("Enviar solicitud").click();
     await expect(page.getByText("tenés que aceptar todos los compromisos")).toBeVisible();
+    await expect(page.getByText("Firmar el contrato en persona")).toBeVisible();
     const boxes = page.getByRole("checkbox");
     const total = await boxes.count();
     expect(total).toBeGreaterThan(3);
     for (let i = 0; i < total; i++) await boxes.nth(i).click();
     await expect(page.getByText("✓ Aceptaste todos los compromisos")).toBeVisible();
+    await page.getByText("Enviar solicitud").click();
+    await expect(page.getByText("¡Solicitud enviada! 🐾")).toBeVisible();
+    const sent = JSON.parse(calls.find((c) => c.url.includes("/adoption_requests") && c.method === "POST")!.body);
+    expect(sent.answers).toEqual([
+      { question: "¿Alquilás? ¿Te permiten mascotas?", answer: "No, la casa es mía" },
+      { question: "¿Aceptás una visita al hogar?", answer: "Sí" },
+    ]);
   });
 
   test("no entra al panel de administración", async ({ page }) => {
@@ -236,4 +251,65 @@ test("el ingreso manda la verificación anti-robots", async ({ page }) => {
   await expect(page.getByText("Hola 👋")).toBeVisible();
   const token = calls.find((c) => c.url.includes("/auth/v1/token"));
   expect(JSON.parse(token!.body).gotrue_meta_security).toEqual({ captcha_token: "token-de-prueba" });
+});
+
+test.describe("Formulario, seguimiento y ficha completa", () => {
+  test("el refugio arma su formulario con una sugerencia", async ({ page }) => {
+    const calls = await mockSupabase(page, "shelter");
+    await login(page);
+    await page.goto("shelter/formulario");
+    await expect(page.getByLabel("Pregunta 1", { exact: true })).toHaveValue("¿Alquilás? ¿Te permiten mascotas?");
+    await page.getByLabel("Sumar: ¿Las ventanas y balcones ya tienen red de protección?").click();
+    await expect(page.getByLabel("Pregunta 3", { exact: true })).toHaveValue("¿Las ventanas y balcones ya tienen red de protección?");
+    await page.getByLabel("Borrar pregunta 2").click();
+    await page.getByText("Guardar formulario").click();
+    await expect(page.getByText("¡Guardado!")).toBeVisible();
+    const saved = JSON.parse(calls.find((c) => c.url.includes("/profiles") && c.method === "PATCH")!.body);
+    expect(saved.adoption_questions.map((q: { text: string }) => q.text)).toEqual([
+      "¿Alquilás? ¿Te permiten mascotas?",
+      "¿Las ventanas y balcones ya tienen red de protección?",
+    ]);
+  });
+
+  test("el equipo ve la solicitud, la mueve de etapa y deja una nota", async ({ page }) => {
+    const calls = await mockSupabase(page, "shelter");
+    await login(page);
+    await page.goto("shelter/requests");
+    await expect(page.getByText("📞 Contactada").first()).toBeVisible();
+    await page.getByLabel("Ver solicitud de Ana").click();
+    await expect(page.getByText("No, la casa es propia")).toBeVisible();
+    await expect(page.getByText("Hablamos por teléfono, muy buena onda")).toBeVisible();
+    await page.getByLabel("Etapa: Entrevista").click();
+    await page.getByLabel("Nueva nota").fill("Coordinamos visita el sábado");
+    await page.getByText("Agregar nota").click();
+    await expect(page.getByLabel("Nueva nota")).toHaveValue("");
+    const stage = calls.find((c) => c.url.includes("/request_progress"));
+    expect(JSON.parse(stage!.body)).toMatchObject({ request_id: "r1", stage: "entrevista" });
+    const note = calls.find((c) => c.url.includes("/request_notes") && c.method === "POST");
+    expect(JSON.parse(note!.body)).toMatchObject({ request_id: "r1", body: "Coordinamos visita el sábado" });
+  });
+
+  test("la ficha muestra carácter, color y FIV/FeLV", async ({ page }) => {
+    await mockSupabase(page, "anon");
+    await page.goto("michi/c1");
+    await expect(page.getByText("🥰 Mimosa").first()).toBeVisible();
+    await expect(page.getByText("🧶 Juguetona").first()).toBeVisible();
+    await expect(page.getByText("Atigrada gris")).toBeVisible();
+    await expect(page.getByText("Test de FIV / FeLV")).toBeVisible();
+    await expect(page.getByText("Negativo", { exact: true })).toBeVisible();
+  });
+
+  test("el refugio carga FIV/FeLV y carácter en la ficha", async ({ page }) => {
+    const calls = await mockSupabase(page, "shelter");
+    await login(page);
+    await page.goto("shelter/cat/edit/c2");
+    await page.getByRole("checkbox", { name: "FIV positivo" }).click();
+    await page.getByRole("checkbox", { name: "😴 Dormilón" }).click();
+    await page.getByPlaceholder(/le falta un ojo/).fill("Necesita controles cada 6 meses");
+    await page.getByText("Guardar cambios").click();
+    await expect.poll(() => calls.some((c) => c.url.includes("/rest/v1/cats") && c.method === "PATCH")).toBe(true);
+    const saved = JSON.parse(calls.find((c) => c.url.includes("/rest/v1/cats") && c.method === "PATCH")!.body);
+    expect(saved).toMatchObject({ fiv_felv: "fiv_positivo", special_needs: "Necesita controles cada 6 meses" });
+    expect(saved.personality).toEqual(["mimoso", "jugueton", "dormilon"]);
+  });
 });

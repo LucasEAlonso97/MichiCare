@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { Cat, formatAge, LOOKING_FOR_LABEL } from "../types/cat";
-import { fonts, colorsTheme } from "../themes/colors";
+import { Cat, FIV_FELV, formatAge, LOOKING_FOR_LABEL, personalityLabel } from "../types/cat";
+import { fonts, colorsTheme, palette } from "../themes/colors";
 import { StatusBadge, UrgencyBadge } from "./Badges";
 import { Icon } from "./Icon";
 import { VerifiedBadge } from "./VerifiedBadge";
@@ -54,17 +54,36 @@ export function CatDetails({ cat }: { cat: Cat }) {
   const yesNo = (v: boolean) => (v ? "Sí" : "No");
   return (
     <View style={{ gap: 6 }}>
+      {cat.personality.length ? (
+        <View style={styles.tags}>
+          {cat.personality.map((p) => (
+            <Text key={p} style={styles.tag}>
+              {personalityLabel(p, cat.sex)}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
       {cat.description ? (
         <>
           <Text style={styles.section}>Historia</Text>
           <Text style={styles.text}>{cat.description}</Text>
         </>
       ) : null}
+      {cat.color ? <Field label="Color" value={cat.color} /> : null}
+
+      {cat.specialNeeds ? (
+        <View style={styles.special}>
+          <Text style={styles.specialTitle}>💛 Necesidades especiales</Text>
+          <Text style={styles.text}>{cat.specialNeeds}</Text>
+        </View>
+      ) : null}
 
       <Text style={styles.section}>Salud</Text>
       <Field label="Castrado/a" value={yesNo(cat.neutered)} />
       <Field label="Vacunado/a" value={yesNo(cat.vaccinated)} />
       <Field label="Desparasitado/a" value={yesNo(cat.dewormed)} />
+      <Field label="Test de FIV / FeLV" value={FIV_FELV[cat.fivFelv]} />
       {cat.healthNotes ? <Text style={styles.text}>{cat.healthNotes}</Text> : null}
 
       <Text style={styles.section}>Convivencia</Text>
@@ -98,5 +117,18 @@ const styles = StyleSheet.create({
   text: { color: colorsTheme.text, lineHeight: 20 },
   field: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: 1, borderColor: colorsTheme.border },
   fieldLabel: { color: colorsTheme.muted },
-  fieldValue: { color: colorsTheme.text, fontWeight: "600" },
+  fieldValue: { color: colorsTheme.text, fontWeight: "600", flexShrink: 1, textAlign: "right" },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  tag: {
+    backgroundColor: palette.mielLight,
+    color: colorsTheme.text,
+    fontWeight: "700",
+    fontSize: 13,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    overflow: "hidden",
+  },
+  special: { backgroundColor: palette.salviaLight, borderRadius: 14, padding: 12, gap: 4, marginTop: 10 },
+  specialTitle: { fontWeight: "800", color: palette.salviaDark },
 });

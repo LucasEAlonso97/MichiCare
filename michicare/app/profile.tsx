@@ -186,6 +186,16 @@ export default function ProfileScreen() {
                   hint="Uno por línea."
                 />
               </View>
+              {profile?.isShelterOwner ? (
+                <Pressable style={styles.formLink} onPress={() => router.push("/shelter/formulario")}>
+                  <Text style={styles.formLinkEmoji}>📋</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.formLinkTitle}>Formulario de adopción</Text>
+                    <Text style={styles.muted}>Armá las preguntas que responde quien se postula.</Text>
+                  </View>
+                  <Text style={styles.formLinkArrow}>›</Text>
+                </Pressable>
+              ) : null}
             </>
           )}
 
@@ -321,6 +331,19 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  formLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colorsTheme.card,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    borderRadius: 14,
+    padding: 14,
+  },
+  formLinkEmoji: { fontSize: 26 },
+  formLinkTitle: { fontWeight: "800", color: colorsTheme.text },
+  formLinkArrow: { fontSize: 24, color: colorsTheme.primary, fontWeight: "800" },
   container: { flex: 1, backgroundColor: colorsTheme.bg },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   link: { color: colorsTheme.primary, fontWeight: "700" },

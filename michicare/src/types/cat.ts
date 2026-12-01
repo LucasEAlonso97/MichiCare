@@ -24,6 +24,10 @@ export type Cat = {
   goodWithDogs: boolean;
   goodWithKids: boolean;
   description: string;
+  fivFelv: FivFelv;
+  personality: Personality[];
+  color: string;
+  specialNeeds: string;
   createdAt: number;
   adopterId?: string | null;
   adoptedAt?: number | null;
@@ -32,6 +36,47 @@ export type Cat = {
 export type CatInput = Omit<Cat, "id" | "createdAt" | "shelterId" | "shelter" | "adopterId" | "adoptedAt">;
 
 export type UserRole = "user" | "shelter";
+
+// ───────────── Salud y carácter ─────────────
+export type FivFelv = "sin_testear" | "negativo" | "fiv_positivo" | "felv_positivo" | "ambos_positivo";
+export const FIV_FELV: Record<FivFelv, string> = {
+  sin_testear: "Sin testear",
+  negativo: "Negativo",
+  fiv_positivo: "FIV positivo",
+  felv_positivo: "FeLV positivo",
+  ambos_positivo: "FIV y FeLV positivo",
+};
+
+export type Personality =
+  | "mimoso"
+  | "jugueton"
+  | "tranquilo"
+  | "timido"
+  | "independiente"
+  | "curioso"
+  | "charlatan"
+  | "dormilon"
+  | "sociable"
+  | "energico";
+const PERSONALITY_WORDS: Record<Personality, [string, string, string]> = {
+  // [macho, hembra, emoji]
+  mimoso: ["Mimoso", "Mimosa", "🥰"],
+  jugueton: ["Juguetón", "Juguetona", "🧶"],
+  tranquilo: ["Tranquilo", "Tranquila", "😌"],
+  timido: ["Tímido", "Tímida", "🙈"],
+  independiente: ["Independiente", "Independiente", "🐾"],
+  curioso: ["Curioso", "Curiosa", "🔍"],
+  charlatan: ["Charlatán", "Charlatana", "🗣️"],
+  dormilon: ["Dormilón", "Dormilona", "😴"],
+  sociable: ["Sociable", "Sociable", "🤝"],
+  energico: ["Enérgico", "Enérgica", "⚡"],
+};
+export const PERSONALITIES = Object.keys(PERSONALITY_WORDS) as Personality[];
+export const MAX_PERSONALITY = 6;
+export function personalityLabel(p: Personality, sex: Sex, emoji = true): string {
+  const [m, f, e] = PERSONALITY_WORDS[p];
+  return `${emoji ? `${e} ` : ""}${sex === "hembra" ? f : m}`;
+}
 
 export type Profile = {
   id: string;
@@ -131,10 +176,46 @@ export type AdoptionRequest = {
   hasOtherPets: boolean;
   message: string;
   commitments: string[];
+  answers: RequestAnswer[];
   createdAt: number;
   cat?: { id: string; name: string; photos: string[]; shelterId: string; shelterName?: string; status?: CatStatus; sex?: Sex };
   applicant?: { displayName: string; city: string | null };
 };
+
+// ───────────── Formulario propio del refugio ─────────────
+export type QuestionKind = "texto" | "si_no";
+export type AdoptionQuestion = {
+  id: string;
+  text: string;
+  kind: QuestionKind;
+  required: boolean;
+  /** Para qué solicitudes aparece */
+  for: "ambos" | "adopcion" | "transito";
+};
+export type RequestAnswer = { question: string; answer: string };
+export const MAX_QUESTIONS = 15;
+
+/** Preguntas que suelen usar los refugios, para sumar con un toque. */
+export const SUGGESTED_QUESTIONS: Omit<AdoptionQuestion, "id">[] = [
+  { text: "¿Todas las personas de la casa están de acuerdo con adoptar?", kind: "si_no", required: true, for: "ambos" },
+  { text: "¿Alquilás? Si es así, ¿te permiten tener mascotas?", kind: "texto", required: true, for: "adopcion" },
+  { text: "¿Tuviste gatos antes? ¿Qué pasó con ellos?", kind: "texto", required: false, for: "adopcion" },
+  { text: "¿Cuántas horas por día quedaría solo/a?", kind: "texto", required: false, for: "ambos" },
+  { text: "¿Qué harías con el michi si te mudás o te vas de vacaciones?", kind: "texto", required: true, for: "adopcion" },
+  { text: "¿Las ventanas y balcones ya tienen red de protección?", kind: "si_no", required: true, for: "ambos" },
+  { text: "¿Aceptás una visita al hogar antes de la entrega?", kind: "si_no", required: true, for: "ambos" },
+  { text: "¿Por cuánto tiempo podés transitar?", kind: "texto", required: true, for: "transito" },
+];
+
+// ───────────── Seguimiento interno de solicitudes ─────────────
+export type RequestStage = "nueva" | "contactada" | "entrevista" | "visita";
+export const REQUEST_STAGE: Record<RequestStage, { label: string; emoji: string }> = {
+  nueva: { label: "Nueva", emoji: "🆕" },
+  contactada: { label: "Contactada", emoji: "📞" },
+  entrevista: { label: "Entrevista", emoji: "💬" },
+  visita: { label: "Visita al hogar", emoji: "🏠" },
+};
+export type RequestNote = { id: string; authorId: string | null; authorName: string; body: string; createdAt: number };
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
   pendiente: "Pendiente",

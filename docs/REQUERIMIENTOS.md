@@ -155,6 +155,19 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
   celu con "Agregar a pantalla de inicio". Se publica sola con cada push a `main` (`.github/workflows/deploy-web.yml`).
 - Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
 
+### Proceso de adopción
+- [x] **Formulario propio del refugio** (`/shelter/formulario`, solo la cuenta del refugio): hasta 15 preguntas, de
+      respuesta libre o Sí/No, obligatorias u opcionales, para adopción, tránsito o ambas. Trae sugerencias típicas
+      (alquiler, visita al hogar, redes, mudanzas…). Quien se postula las responde; en la solicitud se guarda el texto
+      de cada pregunta junto con la respuesta (por si después el refugio la cambia).
+- [x] **Seguimiento de solicitudes** (detalle en `/shelter/solicitud/[id]`): etapas *Nueva → Contactada → Entrevista →
+      Visita al hogar* y notas del equipo con autor y fecha. **Solo lo ve el equipo del refugio**: la persona que se
+      postuló no ve ni la etapa ni las notas (tablas `request_progress` y `request_notes`). Las notas no se editan;
+      cada uno borra las suyas. El listado filtra por etapa.
+- [x] **Ficha más completa**: test de FIV/FeLV, carácter (hasta 6 etiquetas: mimoso, juguetón, tímido…, con
+      femenino/masculino según el michi), color y necesidades especiales. Se ven en la ficha, en las tarjetas del
+      listado y en el texto para compartir.
+
 ### Mantenimiento y seguridad
 - **Limpieza de fotos**: los domingos, la función `clean-photos` borra del Storage las fotos que no usa ningún michi ni
   seguimiento (con más de 2 días). Freno: si "sobra" más de la mitad, no borra nada.
@@ -168,9 +181,9 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 ### Pruebas automáticas (`.github/workflows/tests.yml`)
 Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
 - **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
-  y comprueba 77 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  y comprueba 90 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
   solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
-- **Pantallas** (`michicare/e2e/`, Playwright): 20 recorridos con Supabase simulado (bienvenida, registro con términos,
+- **Pantallas** (`michicare/e2e/`, Playwright): 24 recorridos con Supabase simulado (bienvenida, registro con términos,
   ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos,
   avisos por zona, tránsitos, edad, campanita, zonas, WhatsApp, push).
   Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.
