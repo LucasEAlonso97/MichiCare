@@ -229,3 +229,11 @@ test.describe("Zonas, WhatsApp y notificaciones push", () => {
     expect(JSON.parse(saved!.body)).toEqual({ p_endpoint: "https://push.example.com/celu-de-prueba", p_p256dh: "clave-publica", p_auth: "secreto" });
   });
 });
+
+test("el ingreso manda la verificación anti-robots", async ({ page }) => {
+  const calls = await mockSupabase(page, "user");
+  await login(page);
+  await expect(page.getByText("Hola 👋")).toBeVisible();
+  const token = calls.find((c) => c.url.includes("/auth/v1/token"));
+  expect(JSON.parse(token!.body).gotrue_meta_security).toEqual({ captcha_token: "token-de-prueba" });
+});

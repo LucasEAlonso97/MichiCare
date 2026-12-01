@@ -67,6 +67,18 @@ export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
     route.fulfill({ status, headers: { ...headers, ...extra }, body: JSON.stringify(body) });
 
   // Fuentes de Google: respuesta vacía (las pruebas no dependen de internet)
+  // Anti-robots de Cloudflare simulado: siempre aprueba (las pruebas se compilan con la clave de prueba)
+  await page.route("**/challenges.cloudflare.com/**", (r) =>
+    r.fulfill({
+      status: 200,
+      headers: { "content-type": "text/javascript" },
+      body: `window.turnstile = {
+        render: function (el, o) { window.__ts = o; setTimeout(function () { o.callback("token-de-prueba"); }, 50); return "w1"; },
+        reset: function () { var o = window.__ts; if (o) setTimeout(function () { o.callback("token-de-prueba"); }, 50); },
+        remove: function () {}
+      };`,
+    })
+  );
   await page.route("**/fonts.googleapis.com/**", (r) => r.fulfill({ status: 200, body: "", headers: { "content-type": "text/css" } }));
 
   await page.route("**/*.supabase.co/**", async (route) => {

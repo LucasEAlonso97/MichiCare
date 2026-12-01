@@ -5,6 +5,7 @@ import { fonts, colorsTheme } from "../../src/themes/colors";
 import { AppFooter } from "../../src/components/AppFooter";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { homeFor, useAuth } from "../../src/lib/auth";
+import { Captcha, captchaEnabled } from "../../src/components/Captcha";
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -12,18 +13,22 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const handleLogin = async () => {
     setError("");
     if (!email.trim() || !password) return setError("Por favor completá todos los campos");
+    if (captchaEnabled && !captchaToken) return setError("Esperá un segundito: estamos verificando que no seas un robot 🤖");
     setBusy(true);
     try {
-      const profile = await signIn(email, password);
+      await signIn(email, password, captchaToken);
       router.replace("/");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setCaptchaReset((n) => n + 1); // cada token sirve una vez
     }
   };
 
@@ -65,6 +70,7 @@ export default function Login() {
               <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
 
+            <Captcha onToken={setCaptchaToken} resetKey={captchaReset} />
             {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
             <Pressable

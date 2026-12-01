@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { fonts, colorsTheme, palette } from "../../src/themes/colors";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { useAuth } from "../../src/lib/auth";
+import { Captcha, captchaEnabled } from "../../src/components/Captcha";
 
 export default function ForgotPassword() {
   const { sendPasswordReset } = useAuth();
@@ -11,18 +12,22 @@ export default function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const send = async () => {
     setError("");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Escribí el email con el que te registraste");
+    if (captchaEnabled && !captchaToken) return setError("Esperá un segundito: estamos verificando que no seas un robot 🤖");
     setBusy(true);
     try {
-      await sendPasswordReset(email);
+      await sendPasswordReset(email, captchaToken);
       setSent(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setCaptchaReset((n) => n + 1); // cada token sirve una vez
     }
   };
 
@@ -58,6 +63,7 @@ export default function ForgotPassword() {
             autoComplete="email"
             onSubmitEditing={send}
           />
+          <Captcha onToken={setCaptchaToken} resetKey={captchaReset} />
           {error ? <Text style={formStyles.error}>{error}</Text> : null}
           <Pressable style={[formStyles.primaryBtn, busy && formStyles.primaryBtnDisabled]} onPress={send} disabled={busy}>
             <Text style={formStyles.primaryBtnText}>{busy ? "Enviando…" : "Mandarme el link"}</Text>

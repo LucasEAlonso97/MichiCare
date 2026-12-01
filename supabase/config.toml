@@ -418,3 +418,23 @@ enabled = true
 # La llama la base con su propia clave (x-push-secret), no con un usuario logueado.
 [functions.send-push]
 verify_jwt = false
+
+[functions.clean-photos]
+verify_jwt = false
+
+# Mails en español (en el proyecto real se pegan a mano: ver docs/MAILS.md)
+[auth.email.template.confirmation]
+subject = "Confirmá tu cuenta de MichiCare 🐾"
+content_path = "./supabase/templates/confirmar.html"
+
+[auth.email.template.recovery]
+subject = "Elegí una contraseña nueva para MichiCare"
+content_path = "./supabase/templates/recuperar.html"
+
+[auth.email.template.email_change]
+subject = "Confirmá tu nuevo correo en MichiCare"
+content_path = "./supabase/templates/cambio-mail.html"
+
+[auth.email.template.magic_link]
+subject = "Tu link para entrar a MichiCare"
+content_path = "./supabase/templates/magic-link.html"

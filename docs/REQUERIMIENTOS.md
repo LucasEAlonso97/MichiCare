@@ -155,12 +155,22 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
   celu con "Agregar a pantalla de inicio". Se publica sola con cada push a `main` (`.github/workflows/deploy-web.yml`).
 - Backend: Supabase — proyecto `michicare` (sa-east-1). Esquema en `supabase/migrations/`.
 
+### Mantenimiento y seguridad
+- **Limpieza de fotos**: los domingos, la función `clean-photos` borra del Storage las fotos que no usa ningún michi ni
+  seguimiento (con más de 2 días). Freno: si "sobra" más de la mitad, no borra nada.
+- **Copias de seguridad**: los lunes, `.github/workflows/backup.yml` guarda una copia **cifrada** de los datos
+  (90 días). Activar y restaurar: `docs/BACKUPS.md`.
+- **Anti-robots** (Cloudflare Turnstile) en registro, ingreso y recuperar contraseña. Se activa con la variable
+  `TURNSTILE_SITE_KEY` + la clave secreta en Supabase (en ese orden): `docs/LANZAMIENTO.md`.
+- **Mails en español** en `supabase/templates/` (confirmar cuenta, recuperar contraseña, cambio de mail, magic link).
+  Para que lleguen a cualquiera hace falta SMTP propio con dominio propio: `docs/LANZAMIENTO.md`.
+
 ### Pruebas automáticas (`.github/workflows/tests.yml`)
 Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
 - **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
-  y comprueba 71 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  y comprueba 77 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
   solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
-- **Pantallas** (`michicare/e2e/`, Playwright): 19 recorridos con Supabase simulado (bienvenida, registro con términos,
+- **Pantallas** (`michicare/e2e/`, Playwright): 20 recorridos con Supabase simulado (bienvenida, registro con términos,
   ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos,
   avisos por zona, tránsitos, edad, campanita, zonas, WhatsApp, push).
   Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.

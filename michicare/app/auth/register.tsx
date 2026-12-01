@@ -6,6 +6,7 @@ import { ZoneField } from "../../src/components/ZonePicker";
 import { FormField, formStyles } from "../../src/components/FormField";
 import { homeFor, useAuth } from "../../src/lib/auth";
 import { UserRole } from "../../src/types/cat";
+import { Captcha, captchaEnabled } from "../../src/components/Captcha";
 
 export default function Register() {
   const { signUp } = useAuth();
@@ -20,6 +21,8 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const isShelter = role === "shelter";
 
@@ -29,6 +32,7 @@ export default function Register() {
       return setError("Completá todos los campos obligatorios (*)");
     if (password.length < 6) return setError("La contraseña debe tener al menos 6 caracteres");
     if (!accepted) return setError("Para crear tu cuenta tenés que aceptar los términos y la política de privacidad");
+    if (captchaEnabled && !captchaToken) return setError("Esperá un segundito: estamos verificando que no seas un robot 🤖");
 
     setBusy(true);
     try {
@@ -40,6 +44,7 @@ export default function Register() {
         instagram: isShelter ? instagram : "",
         email,
         password,
+        captchaToken,
       });
       if (res === "confirm_email") setNeedsConfirm(true);
       else router.replace("/");
@@ -47,6 +52,7 @@ export default function Register() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setCaptchaReset((n) => n + 1); // cada token sirve una vez
     }
   };
 
@@ -152,6 +158,7 @@ export default function Register() {
             </Text>
           </Pressable>
 
+          <Captcha onToken={setCaptchaToken} resetKey={captchaReset} />
           {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
           <Pressable
