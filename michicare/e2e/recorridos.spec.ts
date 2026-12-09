@@ -313,3 +313,102 @@ test.describe("Formulario, seguimiento y ficha completa", () => {
     expect(saved.personality).toEqual(["mimoso", "jugueton", "dormilon"]);
   });
 });
+
+test.describe("Catsitters", () => {
+  test("sin cuenta se buscan catsitters por servicio y se ve su perfil con reseñas", async ({ page }) => {
+    await mockSupabase(page, "anon");
+    await page.goto("bienvenida");
+    await page.getByText("¿Buscás catsitter?").click();
+    await expect(page.getByText("2 catsitters")).toBeVisible();
+    await page.getByRole("checkbox", { name: "🛏️ Alojamiento" }).click();
+    await expect(page.getByText("1 catsitter", { exact: true })).toBeVisible();
+    await expect(page.getByText("Martín López")).toBeVisible();
+    await page.getByRole("checkbox", { name: "Todos los servicios" }).click();
+    await page.getByLabel("Ver perfil de Sol Martínez").click();
+    await expect(page.getByText("Verificado por MichiCare")).toBeVisible();
+    await expect(page.getByText("$ 8.000/visita").first()).toBeVisible();
+    await expect(page.getByText("Un amor, me mandaba fotos todos los días")).toBeVisible();
+    await expect(page.getByText("Ingresá para consultar")).toBeVisible();
+  });
+
+  test("el buscador filtra por zona (región que incluye el barrio)", async ({ page }) => {
+    await mockSupabase(page, "anon");
+    await page.goto("catsitters");
+    await page.getByLabel("Zona: todas").click();
+    await page.getByLabel("Buscar zona").fill("lanus");
+    await page.getByText("Lanús", { exact: true }).click();
+    await expect(page.getByText("1 catsitter en Lanús, GBA Sur")).toBeVisible();
+    await expect(page.getByText("Martín López")).toBeVisible();
+    await expect(page.getByText("Sol Martínez")).toHaveCount(0);
+  });
+
+  test("un cliente consulta a un catsitter", async ({ page }) => {
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.goto("catsitters/s1");
+    await page.getByText("Consultar a Sol").click();
+    await page.getByLabel("Medicación y cuidados").click();
+    await page.getByText("2", { exact: true }).click();
+    await page.getByLabel("Mensaje").fill("Luna necesita una pastilla por día");
+    await page.getByText("Enviar consulta").click();
+    await expect(page.getByText("¡Consulta enviada!")).toBeVisible();
+    const sent = JSON.parse(calls.find((c) => c.url.includes("/sitter_requests") && c.method === "POST")!.body);
+    expect(sent).toMatchObject({ sitter_id: "s1", service: "medicacion", cats_count: 2, message: "Luna necesita una pastilla por día" });
+  });
+
+  test("el cliente ve sus consultas y deja una reseña", async ({ page }) => {
+    const calls = await mockSupabase(page, "user");
+    await login(page);
+    await page.getByLabel("Mis consultas a catsitters").click();
+    await expect(page.getByText("Esperando respuesta").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("🎉 ¡Aceptó!", { exact: false })).toBeVisible();
+    await page.getByLabel("5 estrellas").click();
+    await page.getByLabel("Comentario de la reseña").fill("Súper responsable");
+    await page.getByText("Publicar reseña").click();
+    await expect(page.getByText("⭐ Ya dejaste tu reseña. ¡Gracias!")).toBeVisible();
+    const review = JSON.parse(calls.find((c) => c.url.includes("/sitter_reviews") && c.method === "POST")!.body);
+    expect(review).toMatchObject({ request_id: "q2", sitter_id: "s1", rating: 5, comment: "Súper responsable" });
+  });
+
+  test("el registro puede abrirse como catsitter", async ({ page }) => {
+    await mockSupabase(page, "anon");
+    await page.goto("auth/register?tipo=catsitter");
+    await expect(page.getByText(/Ofrecé tus servicios de cuidado de gatos/)).toBeVisible();
+  });
+
+  test("el catsitter ve su panel y acepta una consulta", async ({ page }) => {
+    const calls = await mockSupabase(page, "catsitter");
+    await login(page);
+    await expect(page.getByText("Catsitter 🐱")).toBeVisible();
+    await expect(page.getByText("¡Estás visible!")).toBeVisible();
+    await expect(page.getByText("“Me voy el finde largo, son dos michis tranquilos”")).toBeVisible();
+    await page.getByText("Aceptar", { exact: true }).click();
+    await expect.poll(() => calls.some((c) => c.url.includes("/sitter_requests") && c.method === "PATCH")).toBe(true);
+    const patch = calls.find((c) => c.url.includes("/sitter_requests") && c.method === "PATCH")!;
+    expect(JSON.parse(patch.body)).toEqual({ status: "aceptada" });
+    expect(patch.url).toContain("id=eq.q1");
+  });
+
+  test("el catsitter arma su perfil con servicios y precios", async ({ page }) => {
+    const calls = await mockSupabase(page, "catsitter");
+    await login(page);
+    await page.getByLabel("Editar mi perfil de catsitter").click();
+    await page.getByRole("checkbox", { name: "🛏️ Alojamiento" }).click();
+    await page.getByLabel("Precio por noche").fill("15000");
+    await page.getByText("Guardar perfil").click();
+    await expect(page.getByText("¡Guardado!")).toBeVisible();
+    const saved = JSON.parse(calls.find((c) => c.url.includes("/catsitter_profiles") && c.method === "POST")!.body);
+    expect(saved).toMatchObject({ services: ["visitas", "alojamiento"], price_visit: 8000, price_night: 15000, zones: ["CABA"] });
+  });
+
+  test("el admin aprueba a un catsitter", async ({ page }) => {
+    const calls = await mockSupabase(page, "admin");
+    await login(page);
+    await page.goto("admin");
+    await page.getByText("Catsitters (1)").click();
+    await expect(page.getByText("🐱 Caro Gómez")).toBeVisible();
+    await page.getByLabel("Aprobar a Caro Gómez").click();
+    await expect.poll(() => calls.some((c) => c.url.includes("/rpc/admin_set_verified"))).toBe(true);
+    expect(JSON.parse(calls.find((c) => c.url.includes("/rpc/admin_set_verified"))!.body)).toEqual({ p_shelter: "s3", p_verified: true });
+  });
+});

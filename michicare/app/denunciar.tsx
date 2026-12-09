@@ -13,7 +13,7 @@ import { reportContent } from "../src/lib/api";
 const REASONS = Object.keys(REPORT_REASON) as ReportReason[];
 
 export default function ReportScreen() {
-  const { cat, shelter } = useLocalSearchParams<{ cat?: string; shelter?: string }>();
+  const { cat, shelter, sitter } = useLocalSearchParams<{ cat?: string; shelter?: string; sitter?: string }>();
   const { profile, loading } = useAuth();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
@@ -32,7 +32,8 @@ export default function ReportScreen() {
     setError("");
     setBusy(true);
     try {
-      await reportContent({ catId: cat, shelterId: cat ? undefined : shelter }, reason, details);
+      // Un catsitter se denuncia como perfil (columna shelter_id = perfil denunciado)
+      await reportContent({ catId: cat, shelterId: cat ? undefined : (sitter ?? shelter) }, reason, details);
       setSent(true);
     } catch (e) {
       setError((e as Error).message);
@@ -65,7 +66,7 @@ export default function ReportScreen() {
         </Pressable>
         <View style={styles.titleRow}>
           <Icon name="flag" size={22} color={colorsTheme.error} />
-          <Text style={styles.title}>{cat ? "Denunciar publicación" : "Denunciar refugio"}</Text>
+          <Text style={styles.title}>{cat ? "Denunciar publicación" : sitter ? "Denunciar catsitter" : "Denunciar refugio"}</Text>
         </View>
         <Text style={styles.muted}>Tu denuncia es anónima para el refugio. La revisa el equipo de MichiCare.</Text>
 

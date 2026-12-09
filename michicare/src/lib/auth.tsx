@@ -205,5 +205,6 @@ export function useAuth() {
 
 /** Adónde va cada persona al entrar: la cuenta del refugio y sus voluntarixs, al panel; el resto, al listado. */
 export function homeFor(profile: Pick<Profile, "role" | "shelterId">) {
+  if (profile.role === "catsitter") return "/catsitter";
   return profile.role === "shelter" || profile.shelterId ? "/shelter" : "/user";
 }

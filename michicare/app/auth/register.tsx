@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { fonts, colorsTheme } from "../../src/themes/colors";
 import { ZoneField } from "../../src/components/ZonePicker";
 import { FormField, formStyles } from "../../src/components/FormField";
@@ -10,7 +10,9 @@ import { Captcha, captchaEnabled } from "../../src/components/Captcha";
 
 export default function Register() {
   const { signUp } = useAuth();
-  const [role, setRole] = useState<UserRole>("user");
+  // /auth/register?tipo=catsitter (o refugio) llega con esa opción elegida
+  const { tipo } = useLocalSearchParams<{ tipo?: string }>();
+  const [role, setRole] = useState<UserRole>(tipo === "catsitter" ? "catsitter" : tipo === "refugio" ? "shelter" : "user");
   const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
@@ -25,6 +27,7 @@ export default function Register() {
   const [captchaReset, setCaptchaReset] = useState(0);
 
   const isShelter = role === "shelter";
+  const isSitter = role === "catsitter";
 
   const handleRegister = async () => {
     setError("");
@@ -41,7 +44,7 @@ export default function Register() {
         displayName,
         city,
         phone,
-        instagram: isShelter ? instagram : "",
+        instagram: isShelter || isSitter ? instagram : "",
         email,
         password,
         captchaToken,
@@ -79,8 +82,9 @@ export default function Register() {
         <View style={styles.tabs}>
           {(
             [
-              ["user", "Quiero adoptar / transitar"],
-              ["shelter", "Soy un refugio"],
+              ["user", "Adoptar o transitar"],
+              ["shelter", "Soy refugio"],
+              ["catsitter", "Soy catsitter"],
             ] as [UserRole, string][]
           ).map(([r, label]) => (
             <Pressable key={r} onPress={() => setRole(r)} style={[styles.tab, role === r && styles.tabActive]}>
@@ -88,6 +92,13 @@ export default function Register() {
             </Pressable>
           ))}
         </View>
+
+        {isSitter ? (
+          <Text style={styles.sitterNote}>
+            🐱 Ofrecé tus servicios de cuidado de gatos: vos ponés tu precio y tu zona, y los clientes te consultan por
+            acá. MichiCare es gratis y no cobra comisión.
+          </Text>
+        ) : null}
 
         <View style={styles.card}>
           <FormField
@@ -106,15 +117,17 @@ export default function Register() {
             hint={
               isShelter
                 ? "Solo lo ven los adoptantes cuyas solicitudes aceptes."
-                : "Solo lo ven los refugios a los que les mandes una solicitud."
+                : isSitter
+                  ? "Solo lo ven los clientes cuyas consultas aceptes."
+                  : "Solo lo ven los refugios a los que les mandes una solicitud."
             }
           />
-          {isShelter && (
+          {(isShelter || isSitter) && (
             <FormField
               label="Instagram"
               value={instagram}
               onChangeText={setInstagram}
-              placeholder="@turefugio"
+              placeholder={isSitter ? "@tucuenta" : "@turefugio"}
               autoCapitalize="none"
             />
           )}
@@ -182,6 +195,15 @@ export default function Register() {
 }
 
 const styles = StyleSheet.create({
+  sitterNote: {
+    backgroundColor: "#FFF3D6",
+    borderRadius: 14,
+    padding: 12,
+    color: "#3E2C23",
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 12,
+  },
   container: { flexGrow: 1, padding: 16, paddingTop: 48, backgroundColor: colorsTheme.bg },
   title: { fontSize: 26, fontFamily: fonts.title, color: colorsTheme.text, textAlign: "center" },
   subtitle: { color: colorsTheme.muted, textAlign: "center", marginTop: 6, marginBottom: 16 },

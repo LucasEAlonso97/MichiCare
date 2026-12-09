@@ -2,6 +2,12 @@ import { Image } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import { supabase } from "./supabase";
 import {
+  Catsitter,
+  SitterProfileInput,
+  SitterRequest,
+  SitterRequestStatus,
+  SitterReview,
+  SitterService,
   AdoptionQuestion,
   RequestAnswer,
   RequestNote,
@@ -1073,4 +1079,257 @@ export async function listMyFosterInvites(): Promise<Set<string>> {
 
 export async function inviteFoster(userId: string, catId: string): Promise<void> {
   check(await supabase.rpc("invite_foster", { p_user: userId, p_cat: catId }));
+}
+
+// ───────────── Catsitters ─────────────
+
+type SitterRow = {
+  active?: boolean;
+  bio: string;
+  experience: string;
+  photo_url: string | null;
+  zones: string[];
+  services: SitterService[];
+  price_visit: number | null;
+  price_night: number | null;
+  price_notes: string;
+  max_cats: number;
+};
+const SITTER_COLUMNS = "active, bio, experience, photo_url, zones, services, price_visit, price_night, price_notes, max_cats";
+
+const sitterInputFromRow = (r: SitterRow): SitterProfileInput => ({
+  active: r.active ?? true,
+  bio: r.bio ?? "",
+  experience: r.experience ?? "",
+  photoUrl: r.photo_url,
+  zones: r.zones ?? [],
+  services: r.services ?? [],
+  priceVisit: r.price_visit,
+  priceNight: r.price_night,
+  priceNotes: r.price_notes ?? "",
+  maxCats: r.max_cats ?? 3,
+});
+
+/** El perfil propio del catsitter (null si todavía no lo armó). */
+export async function getMySitterProfile(userId: string): Promise<SitterProfileInput | null> {
+  const r = check<SitterRow | null>(
+    await supabase.from("catsitter_profiles").select(SITTER_COLUMNS).eq("user_id", userId).maybeSingle()
+  );
+  return r ? sitterInputFromRow(r) : null;
+}
+
+/** Guarda el perfil. Si `newPhotoUri` es una foto nueva del celu, la comprime y la sube primero. */
+export async function saveMySitterProfile(userId: string, p: SitterProfileInput, newPhotoUri?: string | null): Promise<void> {
+  let photoUrl = p.photoUrl;
+  if (newPhotoUri && !/^https?:/.test(newPhotoUri)) photoUrl = await uploadPhoto(userId, newPhotoUri);
+  check(
+    await supabase.from("catsitter_profiles").upsert({
+      user_id: userId,
+      active: p.active,
+      bio: p.bio.trim(),
+      experience: p.experience.trim(),
+      photo_url: photoUrl,
+      zones: p.zones,
+      services: p.services,
+      price_visit: p.priceVisit,
+      price_night: p.priceNight,
+      price_notes: p.priceNotes.trim(),
+      max_cats: p.maxCats,
+    })
+  );
+}
+
+type SitterSearchRow = SitterRow & {
+  user_id: string;
+  display_name: string;
+  city: string | null;
+  rating: number | string | null;
+  reviews: number | string;
+  since: string;
+};
+const catsitterFromRow = (r: SitterSearchRow): Catsitter => {
+  const { active: _active, ...rest } = sitterInputFromRow(r);
+  return {
+    ...rest,
+    id: r.user_id,
+    displayName: r.display_name,
+    city: r.city,
+    rating: r.rating == null ? null : Number(r.rating),
+    reviews: Number(r.reviews ?? 0),
+    since: new Date(r.since).getTime(),
+  };
+};
+
+/** Catsitters verificados y activos (los mejor reseñados primero). */
+export async function searchCatsitters(): Promise<Catsitter[]> {
+  return check<SitterSearchRow[]>(await supabase.rpc("search_catsitters")).map(catsitterFromRow);
+}
+
+export async function getCatsitter(id: string): Promise<Catsitter | null> {
+  const rows = check<SitterSearchRow[]>(await supabase.rpc("search_catsitters", { p_id: id }));
+  return rows[0] ? catsitterFromRow(rows[0]) : null;
+}
+
+export async function listSitterReviews(sitterId: string): Promise<SitterReview[]> {
+  type Row = { id: string; rating: number; comment: string; created_at: string; request_id: string; client?: { display_name: string } | null };
+  const rows = check<Row[]>(
+    await supabase
+      .from("sitter_reviews")
+      .select("id, rating, comment, created_at, request_id, client:profiles!sitter_reviews_client_id_fkey(display_name)")
+      .eq("sitter_id", sitterId)
+      .order("created_at", { ascending: false })
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    rating: r.rating,
+    comment: r.comment,
+    createdAt: new Date(r.created_at).getTime(),
+    clientName: r.client?.display_name || "Alguien",
+    requestId: r.request_id,
+  }));
+}
+
+type SitterReqRow = {
+  id: string;
+  sitter_id: string;
+  client_id: string;
+  service: SitterService;
+  start_date: string;
+  end_date: string;
+  cats_count: number;
+  zone: string;
+  message: string;
+  status: SitterRequestStatus;
+  created_at: string;
+  sitter?: { display_name: string } | null;
+  client?: { display_name: string; city: string | null } | null;
+};
+const SITTER_REQ_COLUMNS = "id, sitter_id, client_id, service, start_date, end_date, cats_count, zone, message, status, created_at";
+const sitterRequestFromRow = (r: SitterReqRow): SitterRequest => ({
+  id: r.id,
+  sitterId: r.sitter_id,
+  clientId: r.client_id,
+  service: r.service,
+  startDate: r.start_date,
+  endDate: r.end_date,
+  catsCount: r.cats_count,
+  zone: r.zone,
+  message: r.message,
+  status: r.status,
+  createdAt: new Date(r.created_at).getTime(),
+  sitterName: r.sitter?.display_name,
+  clientName: r.client?.display_name,
+  clientCity: r.client?.city ?? null,
+});
+
+export async function createSitterRequest(
+  clientId: string,
+  d: { sitterId: string; service: SitterService; startDate: string; endDate: string; catsCount: number; zone: string; message: string }
+): Promise<void> {
+  check(
+    await supabase.from("sitter_requests").insert({
+      client_id: clientId,
+      sitter_id: d.sitterId,
+      service: d.service,
+      start_date: d.startDate,
+      end_date: d.endDate,
+      cats_count: d.catsCount,
+      zone: d.zone.trim(),
+      message: d.message.trim(),
+    })
+  );
+}
+
+/** Consultas que recibió el catsitter. */
+export async function listSitterInbox(sitterId: string): Promise<SitterRequest[]> {
+  const rows = check<SitterReqRow[]>(
+    await supabase
+      .from("sitter_requests")
+      .select(`${SITTER_REQ_COLUMNS}, client:profiles!sitter_requests_client_id_fkey(display_name, city)`)
+      .eq("sitter_id", sitterId)
+      .order("created_at", { ascending: false })
+  );
+  return rows.map(sitterRequestFromRow);
+}
+
+/** Consultas que mandó el cliente (con foto del catsitter y si ya dejó reseña). */
+export async function listMySitterRequests(clientId: string): Promise<SitterRequest[]> {
+  const [rows, reviews] = await Promise.all([
+    supabase
+      .from("sitter_requests")
+      .select(`${SITTER_REQ_COLUMNS}, sitter:profiles!sitter_requests_sitter_id_fkey(display_name)`)
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false }),
+    supabase.from("sitter_reviews").select("request_id").eq("client_id", clientId),
+  ]);
+  const reviewed = new Set(check<{ request_id: string }[]>(reviews).map((r) => r.request_id));
+  return check<SitterReqRow[]>(rows).map((r) => ({ ...sitterRequestFromRow(r), reviewed: reviewed.has(r.id) }));
+}
+
+export async function setSitterRequestStatus(id: string, status: SitterRequestStatus): Promise<void> {
+  check(await supabase.from("sitter_requests").update({ status }).eq("id", id));
+}
+
+export async function addSitterReview(clientId: string, req: SitterRequest, rating: number, comment: string): Promise<void> {
+  check(
+    await supabase.from("sitter_reviews").insert({
+      request_id: req.id,
+      sitter_id: req.sitterId,
+      client_id: clientId,
+      rating,
+      comment: comment.trim().slice(0, 600),
+    })
+  );
+}
+
+export type AdminCatsitter = {
+  id: string;
+  displayName: string;
+  city: string | null;
+  bio: string;
+  verified: boolean;
+  phone: string | null;
+  instagram: string | null;
+  email: string | null;
+  createdAt: number;
+  zones: string[];
+  services: SitterService[];
+  requests: number;
+  rating: number | null;
+  openReports: number;
+};
+
+export async function adminCatsitters(): Promise<AdminCatsitter[]> {
+  type Row = {
+    id: string;
+    display_name: string;
+    city: string | null;
+    bio: string;
+    verified: boolean;
+    phone: string | null;
+    instagram: string | null;
+    email: string | null;
+    created_at: string;
+    zones: string[];
+    services: SitterService[];
+    requests: number;
+    rating: number | string | null;
+    open_reports: number;
+  };
+  return check<Row[]>(await supabase.rpc("admin_catsitters")).map((r) => ({
+    id: r.id,
+    displayName: r.display_name,
+    city: r.city,
+    bio: r.bio,
+    verified: r.verified,
+    phone: r.phone,
+    instagram: r.instagram,
+    email: r.email,
+    createdAt: new Date(r.created_at).getTime(),
+    zones: r.zones ?? [],
+    services: r.services ?? [],
+    requests: Number(r.requests),
+    rating: r.rating == null ? null : Number(r.rating),
+    openReports: Number(r.open_reports),
+  }));
 }
