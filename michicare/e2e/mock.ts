@@ -347,4 +347,6 @@ export async function login(page: Page) {
   await page.getByPlaceholder("tu@email.com").fill("prueba@test.local");
   await page.getByPlaceholder("********").fill("123456");
   await page.getByText("Ingresar", { exact: true }).click();
+  // Esperar a que la sesión quede guardada (la app sale del login) antes de que la prueba navegue a otra página
+  await page.waitForURL((u) => !u.pathname.includes("/auth/login"), { timeout: 15_000 });
 }
