@@ -7,18 +7,27 @@ import { Icon } from "../src/components/Icon";
 import { colorsTheme, fonts, palette } from "../src/themes/colors";
 import { REPORT_REASON } from "../src/types/cat";
 import { useAuth } from "../src/lib/auth";
-import { adminReports, adminResolveReport, adminSetVerified, adminShelters, AdminShelter } from "../src/lib/api";
+import {
+  AdminCatsitter,
+  adminCatsitters,
+  adminReports,
+  adminResolveReport,
+  adminSetVerified,
+  adminShelters,
+  AdminShelter,
+} from "../src/lib/api";
+import { SITTER_SERVICES } from "../src/types/cat";
 import { useLoad } from "../src/lib/useLoad";
 
-type Tab = "refugios" | "denuncias";
+type Tab = "refugios" | "catsitters" | "denuncias";
 
 /** Panel de administración: aprobar refugios y revisar denuncias. Solo para admins. */
 export default function AdminScreen() {
   const { profile, loading: authLoading } = useAuth();
   const { data, error, loading, reload } = useLoad(async () => {
     if (!profile?.isAdmin) return null;
-    const [shelters, reports] = await Promise.all([adminShelters(), adminReports()]);
-    return { shelters, reports };
+    const [shelters, reports, sitters] = await Promise.all([adminShelters(), adminReports(), adminCatsitters().catch(() => [])]);
+    return { shelters, reports, sitters };
   }, [profile?.isAdmin]);
   const [tab, setTab] = useState<Tab>("refugios");
   const [busy, setBusy] = useState<string | null>(null);
@@ -27,6 +36,8 @@ export default function AdminScreen() {
 
   const pending = useMemo(() => (data?.shelters ?? []).filter((s) => !s.verified), [data]);
   const verified = useMemo(() => (data?.shelters ?? []).filter((s) => s.verified), [data]);
+  const pendingSitters = useMemo(() => (data?.sitters ?? []).filter((s) => !s.verified), [data]);
+  const verifiedSitters = useMemo(() => (data?.sitters ?? []).filter((s) => s.verified), [data]);
   const openReports = useMemo(() => (data?.reports ?? []).filter((r) => r.status === "abierta"), [data]);
   const closedReports = useMemo(() => (data?.reports ?? []).filter((r) => r.status !== "abierta"), [data]);
 
@@ -114,6 +125,76 @@ export default function AdminScreen() {
     </View>
   );
 
+  const waLink = (phone: string) => {
+    let d = phone.replace(/\D/g, "").replace(/^0/, "");
+    if (d.length === 10) d = `549${d}`;
+    return `https://wa.me/${d}`;
+  };
+
+  const SitterCard = ({ s }: { s: AdminCatsitter }) => (
+    <View style={styles.card}>
+      <View style={styles.cardHead}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>🐱 {s.displayName || "(sin nombre)"}</Text>
+          <Text style={styles.muted}>
+            {s.city || "Sin zona"} · {s.requests} {s.requests === 1 ? "consulta" : "consultas"}
+            {s.rating != null ? ` · ⭐ ${s.rating.toFixed(1)}` : ""} · desde {new Date(s.createdAt).toLocaleDateString("es-AR")}
+          </Text>
+        </View>
+        {s.openReports ? (
+          <View style={styles.reportPill}>
+            <Icon name="flag" size={12} color={colorsTheme.error} />
+            <Text style={styles.reportPillText}>{s.openReports}</Text>
+          </View>
+        ) : null}
+      </View>
+      {s.services.length ? (
+        <Text style={styles.muted}>{s.services.map((k) => `${SITTER_SERVICES[k].emoji} ${SITTER_SERVICES[k].label}`).join(" · ")}</Text>
+      ) : (
+        <Text style={[styles.muted, { color: colorsTheme.error }]}>Todavía no completó su perfil</Text>
+      )}
+      {s.zones.length ? <Text style={styles.muted}>📍 {s.zones.join(", ")}</Text> : null}
+      {s.bio ? <Text style={styles.desc}>{s.bio}</Text> : null}
+      <View style={styles.contactRow}>
+        {s.email ? <Contact icon="mail-outline" text={s.email} onPress={() => Linking.openURL(`mailto:${s.email}`)} /> : null}
+        {s.phone ? <Contact icon="logo-whatsapp" text={s.phone} onPress={() => Linking.openURL(waLink(s.phone!))} /> : null}
+        {s.instagram ? (
+          <Contact
+            icon="logo-instagram"
+            text={s.instagram}
+            onPress={() => Linking.openURL(`https://instagram.com/${s.instagram!.replace(/^@/, "")}`)}
+          />
+        ) : null}
+      </View>
+      <View style={styles.btnRow}>
+        {s.verified ? (
+          <>
+            <Pressable style={styles.ghostBtn} onPress={() => router.push(`/catsitters/${s.id}`)}>
+              <Text style={styles.ghostText}>Ver perfil</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.dangerBtn, busy === s.id && { opacity: 0.6 }]}
+              disabled={busy === s.id}
+              onPress={() => run(s.id, () => adminSetVerified(s.id, false))}
+            >
+              <Text style={styles.btnText}>Quitar verificación</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            style={[styles.okBtn, busy === s.id && { opacity: 0.6 }]}
+            disabled={busy === s.id}
+            onPress={() => run(s.id, () => adminSetVerified(s.id, true))}
+            accessibilityLabel={`Aprobar a ${s.displayName}`}
+          >
+            <Icon name="shield-checkmark" size={16} color="#fff" />
+            <Text style={styles.btnText}>Aprobar</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -128,7 +209,8 @@ export default function AdminScreen() {
         <View style={styles.tabs}>
           {(
             [
-              ["refugios", `Refugios${pending.length ? ` (${pending.length} por aprobar)` : ""}`],
+              ["refugios", `Refugios${pending.length ? ` (${pending.length})` : ""}`],
+              ["catsitters", `Catsitters${pendingSitters.length ? ` (${pendingSitters.length})` : ""}`],
               ["denuncias", `Denuncias${openReports.length ? ` (${openReports.length})` : ""}`],
             ] as [Tab, string][]
           ).map(([t, label]) => (
@@ -139,7 +221,24 @@ export default function AdminScreen() {
         </View>
         {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
-        {tab === "refugios" ? (
+        {tab === "catsitters" ? (
+          <>
+            <Text style={styles.section}>Por aprobar</Text>
+            {pendingSitters.length ? (
+              pendingSitters.map((s) => <SitterCard key={s.id} s={s} />)
+            ) : (
+              <Text style={styles.muted}>No hay catsitters esperando aprobación. 🎉</Text>
+            )}
+            <Text style={styles.section}>Verificados ({verifiedSitters.length})</Text>
+            {verifiedSitters.map((s) => (
+              <SitterCard key={s.id} s={s} />
+            ))}
+            <Text style={styles.hint}>
+              Van a entrar a casas ajenas: antes de aprobar, hablá con cada catsitter (mejor una videollamada), mirá su
+              Instagram y pedí referencias.
+            </Text>
+          </>
+        ) : tab === "refugios" ? (
           <>
             <Text style={styles.section}>Por aprobar</Text>
             {pending.length ? (
@@ -166,7 +265,7 @@ export default function AdminScreen() {
                     <Text style={styles.cardTitle}>{REPORT_REASON[r.reason]}</Text>
                     <Text style={styles.muted}>
                       {r.catName ? `Michi: ${r.catName} · ` : ""}
-                      {r.shelterName ? `Refugio: ${r.shelterName}` : ""} · {new Date(r.createdAt).toLocaleDateString("es-AR")}
+                      {r.shelterName ? `Perfil: ${r.shelterName}` : ""} · {new Date(r.createdAt).toLocaleDateString("es-AR")}
                       {r.status !== "abierta" ? ` · ${r.status}` : ""}
                     </Text>
                   </View>
@@ -179,8 +278,15 @@ export default function AdminScreen() {
                     </Pressable>
                   ) : null}
                   {r.shelterId ? (
-                    <Pressable style={styles.ghostBtn} onPress={() => router.push(`/refugio/${r.shelterId}`)}>
-                      <Text style={styles.ghostText}>Ver refugio</Text>
+                    <Pressable
+                      style={styles.ghostBtn}
+                      onPress={() =>
+                        router.push(
+                          (data?.sitters ?? []).some((x) => x.id === r.shelterId) ? `/catsitters/${r.shelterId}` : `/refugio/${r.shelterId}`
+                        )
+                      }
+                    >
+                      <Text style={styles.ghostText}>Ver perfil</Text>
                     </Pressable>
                   ) : null}
                 </View>

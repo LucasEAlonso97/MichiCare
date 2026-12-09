@@ -26,7 +26,7 @@ const STEPS = [
   },
 ];
 
-async function finish(to: "/auth/register" | "/auth/login") {
+async function finish(to: "/auth/register" | "/auth/login" | "/catsitters") {
   try {
     await AsyncStorage.setItem(WELCOME_KEY, "1");
   } catch {}
@@ -56,6 +56,15 @@ export default function Welcome() {
         ))}
       </View>
 
+      <Pressable style={styles.sitters} onPress={() => finish("/catsitters")} accessibilityRole="button">
+        <Text style={styles.sittersEmoji}>🐱🧳</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sittersTitle}>¿Buscás catsitter?</Text>
+          <Text style={styles.sittersText}>Catsitters verificados y con reseñas, para cuando te vas de viaje.</Text>
+        </View>
+        <Text style={styles.sittersArrow}>›</Text>
+      </Pressable>
+
       <Pressable style={styles.primary} onPress={() => finish("/auth/register")}>
         <Text style={styles.primaryText}>Crear cuenta</Text>
       </Pressable>
@@ -71,6 +80,21 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
+  sitters: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colorsTheme.card,
+    borderWidth: 1,
+    borderColor: colorsTheme.border,
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 14,
+  },
+  sittersEmoji: { fontSize: 28 },
+  sittersTitle: { fontWeight: "800", color: colorsTheme.text, fontSize: 15 },
+  sittersText: { color: colorsTheme.muted, fontSize: 13, lineHeight: 18 },
+  sittersArrow: { fontSize: 26, color: colorsTheme.primary, fontWeight: "800" },
   container: { padding: 20, paddingTop: 40, gap: 10, paddingBottom: 40 },
   logoWrap: {
     alignSelf: "center",

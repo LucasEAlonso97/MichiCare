@@ -24,6 +24,11 @@ const ICON: Record<AppNotification["kind"], { name: IconName; color: string; bg:
   team_joined: { name: "people-outline", color: "#8A5A0B", bg: palette.mielLight },
   cat_alert: { name: "notifications-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
   foster_invite: { name: "home-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  sitter_request: { name: "chatbubble-ellipses-outline", color: palette.terracotaDark, bg: palette.terracotaLight },
+  sitter_response: { name: "chatbubbles-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  sitter_review: { name: "star-outline", color: "#8A5A0B", bg: palette.mielLight },
+  sitter_verified: { name: "shield-checkmark-outline", color: palette.salviaDark, bg: palette.salviaLight },
+  admin_new_catsitter: { name: "person-add-outline", color: palette.cacao, bg: palette.mielLight },
 };
 // Por si la base suma un tipo nuevo antes que la app: que no se rompa la pantalla
 const DEFAULT_ICON = { name: "notifications-outline" as IconName, color: palette.cacao, bg: palette.mielLight };
@@ -59,6 +64,9 @@ export default function Notifications() {
     else if (n.kind === "admin_new_shelter" || n.kind === "admin_new_report") router.push("/admin");
     else if (n.kind === "shelter_verified") router.push("/shelter");
     else if (n.kind === "team_joined") router.push("/shelter/equipo");
+    else if (n.kind === "sitter_request" || n.kind === "sitter_review" || n.kind === "sitter_verified") router.push("/catsitter");
+    else if (n.kind === "sitter_response") router.push(profile?.role === "catsitter" ? "/catsitter" : "/consultas");
+    else if (n.kind === "admin_new_catsitter") router.push("/admin");
     else if ((n.kind === "cat_alert" || n.kind === "foster_invite") && n.catId) router.push(`/user/cat/${n.catId}`);
     else if (n.catId) router.push(`/cuidado/${n.catId}`);
   };

@@ -3,7 +3,7 @@ import { Page, Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type Role = "anon" | "shelter" | "user" | "admin";
+export type Role = "anon" | "shelter" | "user" | "admin" | "catsitter";
 
 const UID = "11111111-1111-1111-1111-111111111111";
 const now = new Date(Date.now() - 10 * 86_400_000).toISOString();
@@ -71,6 +71,83 @@ const REQUEST = {
   applicant: { display_name: "Ana", city: "Palermo, CABA" },
 };
 
+// Catsitters verificados (búsqueda pública)
+const SITTER_PHOTO = PHOTO;
+export const SITTERS = [
+  {
+    user_id: "s1",
+    display_name: "Sol Martínez",
+    city: "Palermo, CABA",
+    bio: "Amo los gatos y tengo dos. Mando fotos y videos en cada visita.",
+    experience: "Voluntaria en un refugio desde 2019",
+    photo_url: SITTER_PHOTO,
+    zones: ["CABA"],
+    services: ["visitas", "medicacion"],
+    price_visit: 8000,
+    price_night: null,
+    price_notes: "Dos visitas por día con descuento",
+    max_cats: 3,
+    rating: 4.8,
+    reviews: 2,
+    since: now,
+  },
+  {
+    user_id: "s2",
+    display_name: "Martín López",
+    city: "Lanús, GBA Sur",
+    bio: "Tengo un cuarto preparado para alojar michis, con redes en todas las ventanas.",
+    experience: "",
+    photo_url: null,
+    zones: ["Lanús, GBA Sur", "Avellaneda, GBA Sur"],
+    services: ["alojamiento"],
+    price_visit: null,
+    price_night: 12000,
+    price_notes: "",
+    max_cats: 2,
+    rating: null,
+    reviews: 0,
+    since: now,
+  },
+];
+const SITTER_REVIEWS = [
+  { id: "v1", rating: 5, comment: "Un amor, me mandaba fotos todos los días", created_at: now, request_id: "q0", client: { display_name: "Ana" } },
+  { id: "v2", rating: 4.6, comment: "", created_at: now, request_id: "q9", client: { display_name: "Beto" } },
+];
+const in3 = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+const past = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+const SITTER_REQUESTS = [
+  {
+    id: "q1",
+    sitter_id: "s1",
+    client_id: UID,
+    service: "visitas",
+    start_date: in3,
+    end_date: in3,
+    cats_count: 2,
+    zone: "Palermo, CABA",
+    message: "Me voy el finde largo, son dos michis tranquilos",
+    status: "pendiente",
+    created_at: now,
+    sitter: { display_name: "Sol Martínez" },
+    client: { display_name: "Lucía", city: "Palermo, CABA" },
+  },
+  {
+    id: "q2",
+    sitter_id: "s1",
+    client_id: UID,
+    service: "medicacion",
+    start_date: past,
+    end_date: past,
+    cats_count: 1,
+    zone: "Palermo, CABA",
+    message: "Necesita insulina dos veces por día",
+    status: "aceptada",
+    created_at: now,
+    sitter: { display_name: "Sol Martínez" },
+    client: { display_name: "Lucía", city: "Palermo, CABA" },
+  },
+];
+
 function jwt() {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
   return `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: UID, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 })}.x`;
@@ -89,7 +166,7 @@ export type Calls = { url: string; method: string; body: string }[];
 
 export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
   const calls: Calls = [];
-  const profileRole = role === "shelter" ? "shelter" : "user";
+  const profileRole = role === "shelter" ? "shelter" : role === "catsitter" ? "catsitter" : "user";
   const json = (route: Route, body: unknown, status = 200, extra: Record<string, string> = {}) =>
     route.fulfill({ status, headers: { ...headers, ...extra }, body: JSON.stringify(body) });
 
@@ -148,6 +225,31 @@ export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
         },
       ]);
     if (url.includes("/rpc/invite_foster")) return json(route, null);
+    if (url.includes("/rpc/search_catsitters")) {
+      const body = route.request().postData() ?? "";
+      const id = /"p_id":"([^"]+)"/.exec(body)?.[1];
+      return json(route, id ? SITTERS.filter((x) => x.user_id === id) : SITTERS);
+    }
+    if (url.includes("/rpc/admin_catsitters"))
+      return json(route, [
+        {
+          id: "s3",
+          display_name: "Caro Gómez",
+          city: "Caballito, CABA",
+          bio: "Estudiante de veterinaria",
+          verified: false,
+          phone: "1155551234",
+          instagram: "@caro.gatos",
+          email: "caro@test.local",
+          created_at: now,
+          zones: ["Caballito, CABA"],
+          services: ["visitas"],
+          requests: 0,
+          rating: null,
+          open_reports: 0,
+        },
+      ]);
+    if (url.includes("/rpc/admin_set_verified")) return json(route, null);
     if (url.includes("/rpc/push_public_key")) return json(route, "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U");
     if (url.includes("/rpc/")) return json(route, []);
 
@@ -179,11 +281,35 @@ export async function mockSupabase(page: Page, role: Role): Promise<Calls> {
         return json(route, [{ id: "n1", author_id: UID, body: "Hablamos por teléfono, muy buena onda", created_at: now, author: { display_name: "Patitas Felices" } }]);
       return json(route, [{ request_id: "r1" }]);
     }
+    if (url.includes("/rest/v1/catsitter_profiles")) {
+      if (method !== "GET") return json(route, null, 201);
+      return json(route, {
+        active: true,
+        bio: "Amo los gatos y tengo dos. Mando fotos y videos en cada visita.",
+        experience: "",
+        photo_url: null,
+        zones: ["CABA"],
+        services: ["visitas"],
+        price_visit: 8000,
+        price_night: null,
+        price_notes: "",
+        max_cats: 3,
+      });
+    }
+    if (url.includes("/rest/v1/sitter_requests")) {
+      if (method !== "GET") return json(route, null, method === "POST" ? 201 : 200);
+      return json(route, SITTER_REQUESTS);
+    }
+    if (url.includes("/rest/v1/sitter_reviews")) {
+      if (method !== "GET") return json(route, null, 201);
+      if (url.includes("select=request_id")) return json(route, []);
+      return json(route, SITTER_REVIEWS);
+    }
     if (url.includes("/rest/v1/profiles"))
       return json(route, {
         id: UID,
         role: profileRole,
-        display_name: role === "shelter" ? "Patitas Felices" : "Lucía",
+        display_name: role === "shelter" ? "Patitas Felices" : role === "catsitter" ? "Sol Martínez" : "Lucía",
         city: "CABA",
         shelter_description: role === "shelter" ? "Rescatamos michis en CABA." : null,
         shelter_needs: null,

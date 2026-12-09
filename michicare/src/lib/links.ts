@@ -12,3 +12,8 @@ export function appBaseUrl(): string {
 export function michiUrl(catId: string): string {
   return new URL(`michi/${catId}`, appBaseUrl()).href;
 }
+
+/** Link público al perfil de un catsitter (para compartir). */
+export function sitterUrl(sitterId: string): string {
+  return new URL(`catsitters/${sitterId}`, appBaseUrl()).href;
+}

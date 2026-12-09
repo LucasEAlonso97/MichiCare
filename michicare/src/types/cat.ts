@@ -35,7 +35,7 @@ export type Cat = {
 
 export type CatInput = Omit<Cat, "id" | "createdAt" | "shelterId" | "shelter" | "adopterId" | "adoptedAt">;
 
-export type UserRole = "user" | "shelter";
+export type UserRole = "user" | "shelter" | "catsitter";
 
 // ───────────── Salud y carácter ─────────────
 export type FivFelv = "sin_testear" | "negativo" | "fiv_positivo" | "felv_positivo" | "ambos_positivo";
@@ -109,7 +109,12 @@ export type NotificationKind =
   | "admin_new_report"
   | "team_joined"
   | "cat_alert"
-  | "foster_invite";
+  | "foster_invite"
+  | "sitter_request"
+  | "sitter_response"
+  | "sitter_review"
+  | "sitter_verified"
+  | "admin_new_catsitter";
 
 export type ReportReason = "venta" | "falso" | "maltrato" | "spam" | "otro";
 export const REPORT_REASON: Record<ReportReason, string> = {
@@ -265,4 +270,78 @@ export function sortByPriority(cats: Cat[]): Cat[] {
   return [...cats].sort(
     (a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.createdAt - b.createdAt
   );
+}
+
+// ───────────── Catsitters ─────────────
+export type SitterService = "visitas" | "alojamiento" | "medicacion" | "traslados";
+export const SITTER_SERVICES: Record<SitterService, { label: string; emoji: string; hint: string }> = {
+  visitas: { label: "Visitas a domicilio", emoji: "🏠", hint: "Comida, piedritas, agua fresca y mimos en su casa" },
+  alojamiento: { label: "Alojamiento", emoji: "🛏️", hint: "El michi se queda en la casa del catsitter" },
+  medicacion: { label: "Medicación y cuidados", emoji: "💊", hint: "Pastillas, insulina, curaciones" },
+  traslados: { label: "Traslados al veterinario", emoji: "🚗", hint: "Lo lleva y lo trae" },
+};
+export const SITTER_SERVICE_KEYS = Object.keys(SITTER_SERVICES) as SitterService[];
+
+/** Perfil que edita el catsitter */
+export type SitterProfileInput = {
+  active: boolean;
+  bio: string;
+  experience: string;
+  photoUrl: string | null;
+  zones: string[];
+  services: SitterService[];
+  priceVisit: number | null;
+  priceNight: number | null;
+  priceNotes: string;
+  maxCats: number;
+};
+
+/** Catsitter como lo ve el público (solo verificados y activos) */
+export type Catsitter = Omit<SitterProfileInput, "active"> & {
+  id: string;
+  displayName: string;
+  city: string | null;
+  rating: number | null;
+  reviews: number;
+  since: number;
+};
+
+export type SitterRequestStatus = "pendiente" | "aceptada" | "rechazada" | "cancelada";
+export const SITTER_STATUS_LABEL: Record<SitterRequestStatus, string> = {
+  pendiente: "Esperando respuesta",
+  aceptada: "Aceptada",
+  rechazada: "No puede",
+  cancelada: "Cancelada",
+};
+export type SitterRequest = {
+  id: string;
+  sitterId: string;
+  clientId: string;
+  service: SitterService;
+  startDate: string; // AAAA-MM-DD
+  endDate: string;
+  catsCount: number;
+  zone: string;
+  message: string;
+  status: SitterRequestStatus;
+  createdAt: number;
+  sitterName?: string;
+  sitterPhoto?: string | null;
+  clientName?: string;
+  clientCity?: string | null;
+  reviewed?: boolean;
+};
+
+export type SitterReview = { id: string; rating: number; comment: string; createdAt: number; clientName: string; requestId: string };
+
+/** "$ 8.000" */
+export function formatPrice(n: number | null | undefined): string {
+  if (n == null) return "";
+  return `$ ${n.toLocaleString("es-AR")}`;
+}
+
+/** "12/12 al 15/12" a partir de fechas AAAA-MM-DD */
+export function formatDateRange(start: string, end: string): string {
+  const f = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  return start === end ? f(start) : `${f(start)} al ${f(end)}`;
 }

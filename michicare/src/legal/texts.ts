@@ -8,7 +8,7 @@ export const PRIVACIDAD: LegalSection[] = [
   {
     title: "Quiénes somos",
     body: [
-      `MichiCare es una plataforma que conecta refugios de gatos con personas que quieren adoptar o dar tránsito. El responsable de la base de datos es ${LEGAL.responsable}. Para cualquier consulta sobre tus datos escribinos a ${LEGAL.contacto}.`,
+      `MichiCare es una plataforma que conecta refugios de gatos con personas que quieren adoptar o dar tránsito, y a personas que tienen gatos con catsitters. El responsable de la base de datos es ${LEGAL.responsable}. Para cualquier consulta sobre tus datos escribinos a ${LEGAL.contacto}.`,
     ],
   },
   {
@@ -17,6 +17,8 @@ export const PRIVACIDAD: LegalSection[] = [
       "De todas las cuentas: email, contraseña (guardada cifrada, nadie puede verla), nombre, ciudad o zona y teléfono/WhatsApp.",
       "De los refugios, además: Instagram, descripción, necesidades, alias para donaciones y compromisos de adopción, si los cargan.",
       "De las solicitudes: tipo de vivienda, si tenés otros animales, tu mensaje y los compromisos que aceptaste.",
+      "De los catsitters, además: foto, presentación, experiencia, zonas, servicios y precios.",
+      "De las consultas a catsitters: servicio, fechas, cantidad de michis, zona, mensaje y las reseñas que dejan los clientes.",
       "De los michis: fotos y la información que carga el refugio, incluida su libreta sanitaria.",
       "Del seguimiento post-adopción: las fotos y mensajes que sube la familia adoptante.",
       "No guardamos datos de pago ni tu ubicación exacta.",
@@ -34,6 +36,8 @@ export const PRIVACIDAD: LegalSection[] = [
     body: [
       "Es público: los michis publicados, y el nombre, zona, descripción, necesidades y alias de donación de los refugios.",
       "Tu teléfono e Instagram son privados. Un refugio ve los de las personas que le mandaron una solicitud. Un adoptante ve los del refugio solo cuando el refugio acepta su solicitud.",
+      "Los catsitters verificados tienen un perfil público (nombre, foto, zona, servicios, precios y reseñas). Un catsitter y su cliente se ven el teléfono e Instagram solo cuando el catsitter acepta la consulta.",
+      "Las reseñas a catsitters son públicas y muestran el nombre de quien la escribió.",
       "La libreta sanitaria y las fotos de seguimiento de un michi las ven solamente su refugio y, una vez adoptado, su familia.",
     ],
   },
@@ -47,7 +51,7 @@ export const PRIVACIDAD: LegalSection[] = [
   {
     title: "Cuánto tiempo",
     body: [
-      "Guardamos tus datos mientras tengas la cuenta. Si la borrás, se eliminan tu perfil, tus contactos, tus solicitudes, tus favoritos, tus notificaciones y tus fotos. Si sos un refugio, también tus michis y sus solicitudes.",
+      "Guardamos tus datos mientras tengas la cuenta. Si la borrás, se eliminan tu perfil, tus contactos, tus solicitudes, tus favoritos, tus notificaciones y tus fotos. Si sos un refugio, también tus michis y sus solicitudes. Si sos catsitter, también tu perfil público, tus consultas y las reseñas que recibiste.",
     ],
   },
   {
@@ -98,18 +102,28 @@ export const TERMINOS: LegalSection[] = [
     ],
   },
   {
+    title: "Catsitters y sus clientes",
+    body: [
+      "MichiCare no presta servicios de cuidado, no emplea a los catsitters y no cobra ni intermedia pagos: el precio, las condiciones y el pago se acuerdan directamente entre el catsitter y su cliente.",
+      "Verificamos a cada catsitter antes de mostrarlo, pero esa verificación no reemplaza el criterio de cada persona: conocé al catsitter antes del cuidado y acordá por escrito lo importante (llaves, alimentación, medicación, emergencias).",
+      "Los catsitters son responsables de que su perfil sea verdadero y de cumplir lo que acuerdan con sus clientes.",
+      "Las reseñas solo las puede dejar quien tuvo una consulta aceptada con ese catsitter, y tienen que contar experiencias reales.",
+    ],
+  },
+  {
     title: "Qué no está permitido",
     body: [
       "Vender, comprar o cobrar por animales a través de MichiCare. Las donaciones a refugios son voluntarias y no pueden ser condición para adoptar.",
       "Publicar animales que no estén en adopción o tránsito, o información falsa.",
-      "Usar los datos de otras personas para algo distinto de la adopción o el tránsito, o acosar a cualquier persona.",
+      "Usar los datos de otras personas para algo distinto de la adopción, el tránsito o el cuidado acordado, o acosar a cualquier persona.",
+      "Publicar reseñas falsas o pedir reseñas a cambio de algo.",
       "Podemos suspender o eliminar cuentas y publicaciones que no cumplan estas reglas.",
     ],
   },
   {
     title: "Responsabilidad",
     body: [
-      "MichiCare facilita el contacto entre refugios y personas, pero no garantiza la conducta de quienes usan la plataforma ni el resultado de una adopción o tránsito. Te recomendamos seguir las indicaciones del refugio y del veterinario.",
+      "MichiCare facilita el contacto entre refugios, catsitters y personas, pero no garantiza la conducta de quienes usan la plataforma ni el resultado de una adopción, un tránsito o un cuidado. Te recomendamos seguir las indicaciones del refugio y del veterinario.",
       "Hacemos lo posible para que MichiCare funcione bien, pero puede tener errores o interrupciones.",
     ],
   },

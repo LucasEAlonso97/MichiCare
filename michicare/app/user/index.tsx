@@ -274,6 +274,21 @@ export default function UserHome() {
         </Pressable>
       </View>
 
+      <Pressable
+        style={({ pressed }) => [styles.sitterBanner, pressed && { opacity: 0.9 }]}
+        onPress={() => router.push("/catsitters")}
+        accessibilityLabel="Buscar catsitters"
+      >
+        <Text style={styles.sitterEmoji}>🐱🧳</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sitterTitle}>¿Te vas de viaje?</Text>
+          <Text style={styles.sitterText}>Encontrá catsitters verificados de tu zona</Text>
+        </View>
+        <Pressable onPress={() => router.push("/consultas")} hitSlop={8} accessibilityLabel="Mis consultas a catsitters">
+          <Text style={styles.sitterLink}>Mis consultas</Text>
+        </Pressable>
+      </Pressable>
+
       <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
         <PushCard />
       </View>
@@ -459,6 +474,20 @@ const styles = StyleSheet.create({
   actionBadgeText: { color: "#fff", fontSize: 10, fontWeight: "900" },
   actionLabel: { fontSize: 12, color: colorsTheme.text, fontWeight: "700" },
   section: { paddingHorizontal: 16, marginTop: 20, gap: 8 },
+  sitterBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 10,
+    backgroundColor: palette.cacao,
+    borderRadius: 18,
+    padding: 14,
+  },
+  sitterEmoji: { fontSize: 26 },
+  sitterTitle: { fontFamily: fonts.title, fontSize: 16, color: palette.crema },
+  sitterText: { color: palette.crema, fontSize: 12, opacity: 0.9 },
+  sitterLink: { color: palette.miel, fontWeight: "800", fontSize: 12 },
   helpRow: { flexDirection: "row", gap: 10, paddingHorizontal: 16, marginTop: 14 },
   help: { flex: 1, borderRadius: 18, padding: 12, gap: 2 },
   helpEmoji: { fontSize: 22 },

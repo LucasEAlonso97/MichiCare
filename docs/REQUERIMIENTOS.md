@@ -168,6 +168,24 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
       femenino/masculino según el michi), color y necesidades especiales. Se ven en la ficha, en las tarjetas del
       listado y en el texto para compartir.
 
+### Catsitters (nicho nuevo, dentro de MichiCare)
+Personas que cuidan gatos ofrecen sus servicios; quien tiene gatos los busca. **Gratis y sin comisión**: el precio y el
+pago se arreglan entre ellos.
+- **Cuenta de catsitter** (tercer tipo al registrarse; `/auth/register?tipo=catsitter`). Panel en `/catsitter`.
+- **Perfil** (`/catsitter/perfil`): foto, presentación, experiencia, servicios (visitas a domicilio, alojamiento,
+  medicación y cuidados, traslados al veterinario), zonas (barrios o regiones enteras), precio por visita y por
+  noche, notas de precio, hasta cuántos michis, y "tomo clientes" (pausa).
+- **Verificación del admin** obligatoria antes de aparecer (entran a casas ajenas). Pestaña *Catsitters* en `/admin`.
+- **Búsqueda pública** (`/catsitters`, sin cuenta): por zona (una región incluye sus barrios y viceversa) y servicio;
+  los mejor reseñados primero. Perfil público en `/catsitters/[id]`, compartible por WhatsApp, con link para denunciar.
+- **Consultas** (`/catsitters/consultar/[id]`): servicio, fechas, cuántos michis, zona y mensaje. Máximo 10 pendientes
+  por cliente. El catsitter acepta o dice que no; cualquiera de los dos puede cancelar. **Los WhatsApp se ven recién
+  cuando el catsitter acepta.** El cliente sigue todo en `/consultas`.
+- **Reseñas** (1 a 5 estrellas + comentario): solo quien tuvo una consulta aceptada, una vez empezado el cuidado,
+  una por consulta, no se editan. Son públicas.
+- Avisos (campanita y push) para consulta nueva, respuesta, cancelación, reseña y verificación.
+- La limpieza semanal de fotos respeta las fotos de los catsitters.
+
 ### Mantenimiento y seguridad
 - **Limpieza de fotos**: los domingos, la función `clean-photos` borra del Storage las fotos que no usa ningún michi ni
   seguimiento (con más de 2 días). Freno: si "sobra" más de la mitad, no borra nada.
@@ -181,9 +199,9 @@ de adopción o tránsito, para que los casos más urgentes se vean primero.
 ### Pruebas automáticas (`.github/workflows/tests.yml`)
 Corren en cada PR y antes de cada publicación: si algo falla, el PR queda en rojo y la web **no se publica**.
 - **Seguridad de la base** (`supabase/tests/database/`, pgTAP): levanta un Supabase vacío, aplica todas las migraciones
-  y comprueba 90 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
+  y comprueba 111 reglas (ej: un adoptante no ve contactos ajenos, un voluntario no maneja el equipo, nadie se hace admin
   solo, las denuncias solo las ve el admin). Local: `supabase start` + `supabase test db`.
-- **Pantallas** (`michicare/e2e/`, Playwright): 24 recorridos con Supabase simulado (bienvenida, registro con términos,
+- **Pantallas** (`michicare/e2e/`, Playwright): 32 recorridos con Supabase simulado (bienvenida, registro con términos,
   ficha pública, panel con visitas, historia y tarjeta QR, compromisos obligatorios, accesos prohibidos,
   avisos por zona, tránsitos, edad, campanita, zonas, WhatsApp, push).
   Local: build con `EXPO_BASE_URL=/MichiCare` y `npm run test:e2e`.
